@@ -8,6 +8,7 @@ import { reviewSheets } from "./sync";
 const input = z.object({
   version: z.string().uuid(),
   fingerprint: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  choices: z.record(z.string().regex(/^[a-f0-9-]{36}:[a-z][a-z0-9_.]{0,55}$/), z.enum(["app", "sheet"])).optional(),
 }).strict();
 
 export async function handleSheets(request: Request, apply: boolean) {
@@ -18,12 +19,12 @@ export async function handleSheets(request: Request, apply: boolean) {
   const actor = await sheetsOwner();
   if (!actor) return Response.json({ error: "Owner access and Google Sheets are required." }, { status: 403 });
   const parsed = input.safeParse(await request.json().catch(() => null));
-  if (!parsed.success || apply !== Boolean(parsed.data.fingerprint)) {
+  if (!parsed.success || apply !== Boolean(parsed.data.fingerprint) || (!apply && parsed.data.choices)) {
     return Response.json({ error: "Review the spreadsheet again." }, { status: 400 });
   }
   const headers = { "Cache-Control": "private, no-store" };
   try {
-    const plan = await reviewSheets(actor, parsed.data.version);
+    const plan = await reviewSheets(actor, parsed.data.version, parsed.data.choices);
     if (!parsed.data.fingerprint) return Response.json({ review: plan.review }, { headers });
     try {
       await plan.apply(parsed.data.fingerprint);

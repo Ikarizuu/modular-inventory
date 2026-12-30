@@ -15,6 +15,26 @@ export type SheetState = {
   rows: Grid;
 };
 
+export type Resolution = "app" | "sheet";
+export type Choices = Record<string, Resolution>;
+export type FieldDiff = {
+  key: string;
+  row: number;
+  name: string;
+  field: string;
+  app: Cell;
+  sheet: Cell;
+  previous: Cell;
+  action: "import" | "export" | "conflict";
+};
+export type SheetIssue = {
+  row: number | null;
+  field: string;
+  name?: string;
+  message: string;
+  value?: Cell;
+};
+
 export type SheetReview = {
   fingerprint: string;
   initial: boolean;
@@ -22,7 +42,7 @@ export type SheetReview = {
   stockCount: number;
   ledgerCount: number;
   newRows: number;
-  imports: { row: number; name: string; field: string; before: Cell; after: Cell }[];
-  exports: number;
-  issues: string[];
+  fields: FieldDiff[];
+  issues: SheetIssue[];
+  units: { id: string; row: number; name: string; purchase: Cell; factor: Cell }[];
 };

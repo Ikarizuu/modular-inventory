@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:sheets": "tsc -p tests/tsconfig.json && node --test out/tests/sheets-review.test.js"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

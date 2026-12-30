@@ -27,9 +27,8 @@ async function google<T>(url: string, token: string, body?: unknown): Promise<T>
   return response.json();
 }
 
-function decode(cell: GoogleCell, row: number): Cell {
+function decode(cell: GoogleCell): Cell {
   const value = cell.userEnteredValue;
-  if (value?.formulaValue != null) throw new SheetError("Row " + row + " contains a formula. Enter plain values in Items.");
   return value?.stringValue || (value?.numberValue ?? value?.boolValue ?? null);
 }
 
@@ -103,13 +102,14 @@ export function workbook(id: string, token: string, version: string) {
   const url = "https://sheets.googleapis.com/v4/spreadsheets/" + fileId.parse(id);
   const marker = "StockLedger " + version;
   async function read(tabs?: Tabs) {
+    const formulas = new Set<string>();
     const book = await google<{ sheets: Tab[] }>(url +
       "?fields=sheets(properties(sheetId,title,gridProperties(rowCount,columnCount)),protectedRanges(protectedRangeId,description,requestingUserCanEdit))", token);
     const sheets = book.sheets;
     if (!tabs) {
       const collision = sheets.find(({ properties }) => keys.some((key) => titles[key].toLowerCase() === properties.title.toLowerCase()));
       if (collision) throw new SheetError("Rename the existing “" + collision.properties.title + "” tab first. Setup only creates new tabs.");
-      return { sheets, grid: [] as Grid };
+      return { sheets, grid: [] as Grid, formulas };
     }
     for (const key of keys) {
       const target = sheets.find(({ properties }) => properties.sheetId === tabs[key]);
@@ -121,12 +121,18 @@ export function workbook(id: string, token: string, version: string) {
       { dataFilters: [{ gridRange: { sheetId: tabs.items } }], includeGridData: true });
     const rows = data.sheets[0]?.data?.[0]?.rowData ?? [];
     const grid = rows.map(({ values }, index) => {
-      const cells = (values ?? []).map((cell) => decode(cell, index + 1));
+      const cells = (values ?? []).map((cell, column) => {
+        if (cell.userEnteredValue?.formulaValue != null) {
+          formulas.add(index + ":" + column);
+          return "Formula";
+        }
+        return decode(cell);
+      });
       while (cells.at(-1) === null) cells.pop();
       return cells;
     });
     while (grid.at(-1)?.length === 0) grid.pop();
-    return { sheets, grid };
+    return { sheets, grid, formulas };
   }
 
   async function prepare(previous: Awaited<ReturnType<typeof read>>, existing: Tabs | undefined, grids: Record<keyof Tabs, Grid>) {

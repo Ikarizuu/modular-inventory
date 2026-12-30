@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CustomFieldDefinition, Item } from "@/types/database";
-import type { Cell, Grid, SheetReview, SheetState } from "@/types/sync";
+import type { Cell, Choices, FieldDiff, Grid, SheetIssue, SheetReview, SheetState } from "@/types/sync";
 import { itemTable, SheetError, type Catalog } from "./mapper";
 
 type ItemChange = {
@@ -45,7 +45,7 @@ function normalize(key: string, raw: Cell, field?: CustomFieldDefinition): Cell 
   }
   if (key === "is_active" || field?.field_type === "boolean") return boolean(value);
   if (field?.field_type === "number") {
-    if (typeof value === "boolean" || !Number.isFinite(Number(value))) throw new SheetError("Enter a number.");
+    if (typeof value === "boolean" || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(String(value)) || !Number.isFinite(Number(value))) throw new SheetError("Enter a number.");
     return Number(value);
   }
   const text = String(value);
@@ -55,39 +55,55 @@ function normalize(key: string, raw: Cell, field?: CustomFieldDefinition): Cell 
   return text;
 }
 
-// Match by stable IDs, never by name or row position. The saved snapshot is
-// the common ancestor, so an app-only change cannot turn into a sheet import.
-export function compareItems(catalog: Catalog, baseline: SheetState | null, sheet: Grid) {
+// Each choice belongs to a specific item and field, independent of labels or row order.
+export function compareItems(catalog: Catalog, baseline: SheetState | null, sheet: Grid,
+  choices: Choices = {}, formulas = new Set<string>()) {
   const { columns, rows, prices } = itemTable(catalog);
-  const imports: SheetReview["imports"] = [];
-  const issues: string[] = [];
+  const fields: FieldDiff[] = [];
+  const units: SheetReview["units"] = [];
+  const issues: SheetIssue[] = [];
   const changes: ItemChange[] = [];
   const output: Grid = [];
-  let exports = 0;
-  if (!baseline) return { columns, rows: [...rows.values()], imports, issues, changes, exports, newRows: rows.size };
+  const result = () => ({ columns, rows: output.concat([...rows.values()]), fields, issues, units, changes, newRows: rows.size });
+  if (!baseline) return result();
 
   const oldColumns = baseline.columns;
-  if (oldColumns.some(({ title }, i) => sheet[0]?.[i] !== title) || sheet.some((row) => row.length > oldColumns.length)) {
-    throw new SheetError("Restore the Items headers and remove extra columns. Add custom fields in Settings.");
+  for (const [i, column] of oldColumns.entries()) {
+    if (sheet[0]?.[i] !== column.title || formulas.has("0:" + i)) {
+      issues.push({ row: 1, field: "Column " + (i + 1), value: sheet[0]?.[i] ?? null,
+        message: "Restore the header “" + column.title + "”." });
+    }
   }
+  if (issues.length) return result(); // No safe field mapping until the headers match.
   const before = new Map(baseline.rows.map((row) => [row[0], row]));
   const positions = new Map(columns.map(({ key }, i) => [key, i]));
   const items = new Map(catalog.items.map((item) => [item.id, item]));
   const custom = new Map(catalog.definitions.map((field) => ["custom." + field.field_key, field]));
   const recipes = new Set(catalog.recipeOutputs);
+  const recipeItems = new Set([...catalog.recipeInputs, ...recipes]);
   const history = new Set(catalog.transactions.map((tx) => tx.item_id));
   const categories = new Map(catalog.categories.filter((c) => c.is_active).map((c) => [c.name, c.id]));
+  const seen = new Map<string, number>();
 
   for (const [index, cells] of sheet.entries()) {
-    if (index === 0) continue;
     const row = index + 1;
+    if (cells.length > oldColumns.length) {
+      issues.push({ row, field: "Extra columns", message: "Remove extra values. Add custom fields in Settings." });
+    }
+    if (!index) continue;
     const id = cells[0];
     const original = before.get(id);
     if (typeof id !== "string" || !original || !rows.has(id)) {
-      issues.push("Row " + row + " has a missing, duplicate or unknown ID. Create new items in Inventory.");
+      const duplicate = typeof id === "string" && seen.get(id);
+      issues.push({ row, field: "Hidden ID", message: duplicate
+        ? "This ID also appears on row " + duplicate + ". Restore the original ID."
+        : "Restore the original item ID. Create new items in Inventory." });
       continue;
     }
+    seen.set(id, row);
     const item = items.get(id)!;
+    const name = item.name;
+    const start = fields.length;
     const values = rows.get(id)!;
     rows.delete(id);
     before.delete(id);
@@ -101,51 +117,65 @@ export function compareItems(catalog: Catalog, baseline: SheetState | null, shee
       const position = positions.get(key);
       const input = cells[i] ?? null;
       const previous = original[i] ?? null;
+      const issue = (message: string) => issues.push({ row, name, field: title, value: input, message });
+      if (formulas.has(index + ":" + i)) {
+        issue("Replace the formula with a plain value.");
+        continue;
+      }
       if (position === undefined) {
-        if (input !== previous) issues.push("Row " + row + " has edits to an archived field. Restore " + title + ".");
+        if (input !== previous) issue("Restore the original value of this archived field.");
         continue;
       }
       const current = values[position] ?? null;
-      if (input === previous) {
-        if (current !== previous) exports++;
-        continue;
-      }
+      const entry = { key: id + ":" + key, row, name, field: title, previous, app: current };
       try {
         const field = custom.get(key);
-        const next = normalize(key, input, field);
-        if (next === current || next === previous) continue;
-        if (current !== previous) throw new SheetError("Both copies changed. Match the app value before applying.");
+        const next = input === previous || input === current ? input : normalize(key, input, field);
+        if (next === current) continue;
+        if (next === previous) {
+          fields.push({ ...entry, sheet: input, action: "export" });
+          continue;
+        }
+
+        // Validate before offering a sheet value as a resolution.
+        if (key === "category" && next !== null && !categories.has(String(next))) throw new SheetError("Use an active category name.");
+        if (key === "cost" && recipes.has(id)) throw new SheetError("Edit recipe costs in the app.");
+        if (key === "base_unit" && history.has(id)) throw new SheetError("This item already has stock history.");
+        if ((key === "base_unit" || key === "is_active") && recipeItems.has(id)) throw new SheetError("Remove recipe references in Inventory first.");
+        if (!catalog.conversions && (key === "conversion_factor" || key === "purchase_unit" ||
+          (key === "base_unit" && item.purchase_unit))) throw new SheetError("Enable unit conversions first.");
+
+        const conflict = current !== previous;
+        fields.push({ ...entry, sheet: next, action: conflict ? "conflict" : "import" });
+        if (conflict && choices[entry.key] !== "sheet") continue;
+
         if (key === "category") {
-          if (next !== null && !categories.has(String(next))) throw new SheetError("Use an active category name.");
           patch.fields.category_id = next === null ? null : categories.get(String(next));
         } else if (key === "cost") {
-          if (recipes.has(id)) throw new SheetError("Edit recipe costs in the app.");
           patch.cost = next as number | null;
         } else if (field) {
-          const fields = patch.fields.custom_fields ??= { ...item.custom_fields };
-          if (next === null) delete fields[field.field_key];
-          else fields[field.field_key] = next;
+          const customValues = patch.fields.custom_fields ??= { ...item.custom_fields };
+          if (next === null) delete customValues[field.field_key];
+          else customValues[field.field_key] = next;
         } else {
-          if (key === "base_unit" && history.has(id)) throw new SheetError("This item already has stock history.");
-          if (!catalog.conversions && (key === "conversion_factor" || key === "purchase_unit" ||
-            (key === "base_unit" && item.purchase_unit))) throw new SheetError("Enable unit conversions first.");
           Object.assign(patch.fields, { [key]: next });
         }
         values[position] = next;
         changed = true;
-        imports.push({ row, name: item.name, field: title, before: current, after: next });
       } catch (error) {
         if (!(error instanceof SheetError)) throw error;
-        issues.push("Row " + row + " · " + title + " · " + error.message);
+        issue(error.message);
       }
     }
-    if (changed) {
-      const merged = { ...item, ...patch.fields };
-      if (!merged.purchase_unit && merged.conversion_factor !== 1) issues.push("Row " + row + " needs a purchase unit or a conversion factor of 1.");
-      changes.push(patch);
+    if (fields.slice(start).some(({ key }) => key.endsWith(":conversion_factor") || key.endsWith(":purchase_unit"))) {
+      units.push({ id, row, name, purchase: item.purchase_unit, factor: item.conversion_factor });
     }
+    if (changed) changes.push(patch);
     output.push(values);
   }
-  if (before.size) issues.push("Restore missing item rows. Use Active = FALSE to archive an item.");
-  return { columns, rows: output.concat([...rows.values()]), imports, issues, changes, exports, newRows: rows.size };
+  for (const missing of before.values()) {
+    issues.push({ row: null, name: String(missing[1]), field: "Missing item",
+      message: "Restore the deleted row. Set Active to FALSE to archive the item." });
+  }
+  return result();
 }

@@ -5,10 +5,11 @@ import { loadRows } from "@/lib/inventory/batch-stock";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getBusinessSettings } from "@/modules/guards";
-import type { SheetReview, SheetState } from "@/types/sync";
+import type { Choices, SheetReview, SheetState } from "@/types/sync";
 import { accessToken, sheetsConfig, unseal } from "./client";
 import { compareItems } from "./diff";
 import { SheetError, stockTables, type Catalog } from "./mapper";
+import { reviewSelection } from "./review";
 import { workbook } from "./workbook";
 
 type Connection = {
@@ -32,19 +33,21 @@ async function loadCatalog(): Promise<Catalog> {
     loadRows<Catalog["locations"][number]>((a, b) => client.from("locations").select("id, name").order("id").range(a, b)),
     loadRows<Catalog["transactions"][number]>((a, b) => client.from("stock_transactions")
       .select("*").order("created_at").order("id").range(a, b)),
-    loadRows<{ output_id: string }>((a, b) => client.from("recipes").select("output_id").order("output_id").range(a, b)),
+    loadRows<{ output_id: string; recipe_items: { item_id: string }[] }>((a, b) => client.from("recipes")
+      .select("output_id, recipe_items(item_id)").order("output_id").range(a, b)),
     getBusinessSettings(),
   ]);
   if (!settings?.modules.sheets_sync || !items || !prices || !categories || !definitions ||
     !locations || !transactions || !recipes) throw new SheetError("Could not load all inventory records. Review again.");
   return { items, prices, categories, definitions, locations, transactions, conversions: settings.modules.unit_conversions,
-    recipeOutputs: recipes.map((recipe) => recipe.output_id) };
+    recipeOutputs: recipes.map((recipe) => recipe.output_id),
+    recipeInputs: recipes.flatMap((recipe) => recipe.recipe_items.map((line) => line.item_id)).sort() };
 }
 
 const changed = "The spreadsheet or inventory changed. Review again before applying.";
 const incomplete = "The spreadsheet update was not confirmed. Reviewed item edits may already be saved. Check both copies and review again.";
 
-export async function reviewSheets(actor: string, version: string) {
+export async function reviewSheets(actor: string, version: string, choices: Choices = {}) {
   const config = sheetsConfig();
   if (!actor || !config) throw new SheetError("Check owner access and Google Sheets setup.");
   const admin = createAdminClient();
@@ -58,35 +61,41 @@ export async function reviewSheets(actor: string, version: string) {
   const book = workbook(link.spreadsheet_id, await accessToken(config, refresh), version);
   const { sheet_state: baseline, revision } = link;
   const [catalog, previous] = await Promise.all([loadCatalog(), book.read(baseline?.tabs)]);
-  const plan = compareItems(catalog, baseline, previous.grid);
+  const plan = compareItems(catalog, baseline, previous.grid, choices, previous.formulas);
 
   // Exports must show the names and units that will exist after the import.
   const edits = new Map(plan.changes.map((change) => [change.id, change.fields]));
   const items = catalog.items.map((item) => ({ ...item, ...edits.get(item.id) }));
   const { stock, ledger, onHand } = stockTables({ ...catalog, items });
-  plan.rows.forEach((row, index) => {
-    const id = String(row[0]);
+  for (const field of plan.fields) {
+    if (!field.key.endsWith(":is_active")) continue;
+    const id = field.key.split(":")[0]!;
     if (edits.get(id)?.is_active === false && onHand.has(id)) {
-      plan.issues.push("Row " + (index + 2) + " still has stock. Move or count it before archiving.");
+      plan.issues.push({ row: field.row, name: field.name, field: field.field,
+        message: "Move or count remaining stock before archiving." });
     }
-  });
-  const fingerprint = createHash("sha256").update(JSON.stringify([version, link.revision, catalog, previous.grid])).digest("hex");
+  }
+  const fingerprint = createHash("sha256").update(JSON.stringify([version, revision, catalog, previous.grid, [...previous.formulas]])).digest("hex");
   const review: SheetReview = {
     fingerprint, initial: !baseline, itemCount: plan.rows.length, newRows: plan.newRows,
-    stockCount: stock.length - 1, ledgerCount: ledger.length - 1, imports: plan.imports,
-    exports: plan.exports, issues: plan.issues,
+    stockCount: stock.length - 1, ledgerCount: ledger.length - 1,
+    fields: plan.fields, issues: plan.issues, units: plan.units,
   };
 
-  // The browser returns only a fingerprint. Never accept item values or Google
-  // tab IDs from the caller. Rebuild the whole plan on each apply request.
+  async function sheetChanged() {
+    if (!baseline) return false;
+    const latest = await book.read(baseline.tabs);
+    return latest.formulas.size > 0 || JSON.stringify(latest.grid) !== JSON.stringify(previous.grid);
+  }
+
+  // Choices select a source only. All cell values come from the fresh read.
   async function apply(expected: string) {
-    if (expected !== fingerprint || review.issues.length) throw new SheetError(changed);
+    if (expected !== fingerprint) throw new SheetError(changed);
+    if (!reviewSelection(review, choices).ready) throw new SheetError("Resolve every conflict and fix invalid rows before applying.");
     const batch = await book.prepare(previous, baseline?.tabs, {
       items: [plan.columns.map((column) => column.title), ...plan.rows], stock, ledger,
     });
-    if (baseline && JSON.stringify((await book.read(baseline.tabs)).grid) !== JSON.stringify(previous.grid)) {
-      throw new SheetError(changed);
-    }
+    if (await sheetChanged()) throw new SheetError(changed);
     const { data: job, error } = await admin.rpc("apply_sheet_items", {
       p_actor: actor, p_version: version, p_revision: revision, p_changes: plan.changes,
     });
@@ -97,10 +106,7 @@ export async function reviewSheets(actor: string, version: string) {
 
     let state: SheetState | null = null;
     try {
-      if (baseline) {
-        const latest = await book.read(baseline.tabs);
-        if (JSON.stringify(latest.grid) !== JSON.stringify(previous.grid)) throw new SheetError(incomplete);
-      }
+      if (await sheetChanged()) throw new SheetError(incomplete);
       await batch.publish();
       state = { tabs: batch.tabs, columns: plan.columns, rows: plan.rows };
     } catch {

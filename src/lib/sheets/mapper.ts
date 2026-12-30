@@ -11,6 +11,7 @@ export type Catalog = {
   transactions: StockTransaction[];
   conversions: boolean;
   recipeOutputs: string[];
+  recipeInputs: string[];
 };
 
 export class SheetError extends Error {}

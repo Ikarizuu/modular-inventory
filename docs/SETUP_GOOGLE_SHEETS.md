@@ -53,7 +53,13 @@ Use plain values in **Items**. Enter dates as plain text in `YYYY-MM-DD` format,
 
 Create new items in Inventory. To archive an item, clear its remaining stock through the app and set Active to `FALSE`. Keep the header, hidden ID column and protections intact. Sort entire rows including IDs. Keep formulas, extra columns and personal reports on separate tabs. Google file owners and the connecting account may still be able to edit protected areas. The app never imports changes from the two reports.
 
-Select **Review inventory tabs** again to compare changes with the last successful update. **Apply changes** imports the reviewed fields and publishes refreshed reports. If both sides changed the same field differently, review the app and sheet values, restore the app value in Sheets, then review again. To keep a different value, make the same edit in Inventory. Avoid editing during an update.
+## Review changes and resolve conflicts
+
+Select **Review inventory tabs** to compare both copies with the last successful update. Expand **Changes without conflicts** to check which fields will update inventory and which will update the sheet. Edits to different fields on the same item can sync together.
+
+When both copies changed the same field differently, compare **App value**, **Sheet value** and **Last sync**. Choose **Keep app** to replace the sheet value or **Keep sheet** to update inventory. Each conflict needs its own choice. Check the updated counts and make sure the purchase unit and conversion factor work together.
+
+Fix flagged values on the indicated rows of the Items tab, then select **Review again**. For a conversion error, you can also revise your choices. A new review clears previous choices. **Cancel** discards the review without saving. **Apply changes** becomes available once every issue and conflict is resolved. If either copy changed since review, start a fresh review. Avoid editing during an update.
 
 If an update is interrupted, check Inventory and the owner audit log before retrying. The app saves reviewed item edits in a database transaction before sending the [Google Sheets batch](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate). A failed export can leave those item edits saved. An interrupted update lock expires after three minutes. Review again before applying. If a first publish created tabs without confirming the saved snapshot, preserve them under different names before retrying. Disconnecting or disabling the module leaves exported data in the file.
 

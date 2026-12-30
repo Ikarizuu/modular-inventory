@@ -2,26 +2,31 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { SheetReview } from "@/types/sync";
+import { reviewSelection } from "@/lib/sheets/review";
+import { FieldReview } from "./field-review";
+import type { Choices, SheetReview } from "@/types/sync";
 
 const button = "min-h-11 rounded-[6px] bg-accent px-4 font-semibold text-accent-ink hover:bg-accent-strong disabled:opacity-60";
 
 export function ItemSync({ version }: { version: string }) {
   const router = useRouter();
   const [review, setReview] = useState<SheetReview | null>(null);
+  const [choices, setChoices] = useState<Choices>({});
+  const selection = review && reviewSelection(review, choices);
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
   async function submit(apply: boolean) {
-    if (pending || (apply && (!review || review.issues.length))) return;
+    if (pending || (apply && !selection?.ready)) return;
+    if (!apply) setChoices({});
     setError("");
     setMessage("");
     setPending(apply ? "Checking changes and updating both copies…" : "Comparing inventory and spreadsheet rows…");
     try {
       const response = await fetch("/api/sync/google/" + (apply ? "run" : "preview"), {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ version, fingerprint: apply ? review?.fingerprint : undefined }),
+        body: JSON.stringify(apply ? { version, fingerprint: review?.fingerprint, choices } : { version }),
       });
       const data = await response.json();
       if (!response.ok || data.error) {
@@ -56,38 +61,17 @@ export function ItemSync({ version }: { version: string }) {
         </div>
       </dl>
       <p className="rounded-[6px] bg-warn-soft p-3 text-sm">Anyone who can view this file can see unit costs, suppliers and ledger notes. Check file sharing before publishing.</p>
-      {review && (
-        <div className="space-y-3">
-          <h3 className="font-semibold">{review.initial ? "Create three new tabs" : "Review changes"}</h3>
-          <p className="tabular text-sm">{review.itemCount} items · {review.stockCount} stock balances · {review.ledgerCount} transactions</p>
-          <p className="tabular text-sm">To Sheets · {review.newRows} new item rows and {review.exports} updated fields</p>
-          <p className="tabular text-sm">To inventory · {review.imports.length} field changes</p>
-          {review.imports.length > 0 && (
-            <ul className="max-h-80 divide-y divide-border overflow-y-auto rounded-[6px] border border-border text-sm">
-              {review.imports.map((entry) => (
-                <li className="break-words p-3" key={entry.row + ":" + entry.field}>
-                  <p className="font-medium">Row {entry.row} · {entry.name} · {entry.field}</p>
-                  <dl className="mt-2 grid grid-cols-2 gap-3">
-                    <div><dt className="text-xs font-medium text-ink-muted">App value</dt><dd>{String(entry.before ?? "Empty")}</dd></div>
-                    <div><dt className="text-xs font-medium text-ink-muted">Sheet value</dt><dd>{String(entry.after ?? "Empty")}</dd></div>
-                  </dl>
-                </li>
-              ))}
-            </ul>
-          )}
-          {review.issues.length > 0 && <div role="alert" className="rounded-[6px] bg-warn-soft p-3 text-sm">
-            <p className="font-semibold">Fix these rows and review again. No changes were applied.</p>
-            <ul className="mt-2 max-h-56 space-y-2 overflow-y-auto">{review.issues.map((issue, index) => <li key={index}>{issue}</li>)}</ul>
-          </div>}
-        </div>
+      {review && selection && (
+        <FieldReview review={review} selection={selection} choices={choices} pending={!!pending}
+          choose={(key, side) => setChoices((current) => ({ ...current, [key]: side }))} />
       )}
       {error && <p role="alert" className="text-danger">{error}</p>}
       {(pending || message) && <p role="status" className="font-medium text-accent">{pending || message}</p>}
       <div className="flex flex-wrap gap-2">
         {review && <button type="button" className="min-h-11 rounded-[6px] px-4 font-medium hover:bg-mist"
           disabled={!!pending} onClick={() => setReview(null)}>Cancel</button>}
-        {review && !review.issues.length ? (
-          <button type="button" className={button} disabled={!!pending} onClick={() => submit(true)}>
+        {review && selection && !selection.issues.length ? (
+          <button type="button" className={button} disabled={!!pending || !selection.ready} onClick={() => submit(true)}>
             {review.initial ? "Create and fill tabs" : "Apply changes"}
           </button>
         ) : (
