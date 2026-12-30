@@ -2,7 +2,7 @@ import { loadRows } from "@/lib/inventory/batch-stock";
 import type { Pricing } from "@/lib/inventory/costing";
 import type { BatchBalance } from "@/lib/inventory/movements";
 import { loadRecipes } from "@/lib/inventory/recipes";
-import { getSheetLink } from "@/lib/sheets/connection";
+import { getSheetLink, getSheetRuns, runLabel } from "@/lib/sheets/connection";
 import { createClient } from "@/lib/supabase/server";
 import { businessDate, formatTimestamp } from "@/lib/utils/dates";
 import type { AuditLog, BusinessSettings, Expense, Item, Location, Sale, SaleItem, StockOnHand, StockTransaction } from "@/types/database";
@@ -78,9 +78,12 @@ export async function loadDashboard(period: Period, settings: BusinessSettings) 
   const waste = losses.map((loss) => ({ ...loss, date: businessDate(timezone, new Date(loss.created_at)) }))
     .filter(({ date }) => date >= previous && date <= end);
 
+  const latest = sheets?.data && (await getSheetRuns(sheets.data.version, 1)).data?.[0];
   const sheetStatus = sheets?.error ? "Connection unavailable" : sheets?.data
     ? "Linked to " + sheets.data.spreadsheet_title + (sheets.data.last_synced_at
       ? " · Last update " + formatTimestamp(sheets.data.last_synced_at, timezone) : " · No updates yet")
+      + (sheets.data.daily_enabled ? " · Daily sync on" : "")
+      + (latest && latest.status !== "success" ? " · " + runLabel(latest) : "")
     : "No spreadsheet linked";
   return { locations, receipts, lines, waste, expenses, due, catalog, stock, expiring, pricing, recipes, activity: activity.data, sheetStatus };
 }

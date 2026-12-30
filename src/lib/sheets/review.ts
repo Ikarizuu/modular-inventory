@@ -26,5 +26,6 @@ export function reviewSelection(review: SheetReview, choices: Choices) {
     }
   }
   const ready = !unresolved && !issues.length && Object.keys(choices).length === conflicts.length;
-  return { ready, conflicts, unresolved, imports, exports, issues };
+  const canAutoSync = ready && !review.initial && conflicts.length === 0;
+  return { ready, canAutoSync, conflicts, unresolved, imports, exports, issues };
 }

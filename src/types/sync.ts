@@ -4,7 +4,17 @@ export interface SheetLink {
   spreadsheet_title: string;
   connected_at: string;
   last_synced_at: string | null;
+  daily_enabled: boolean;
 }
+
+export type SheetRun = {
+  id: string;
+  started_at: string;
+  daily_date: string | null;
+  status: "running" | "success" | "review" | "failed";
+  conflicts: number;
+  issues: number;
+};
 
 export type Cell = string | number | boolean | null;
 export type Grid = Cell[][];

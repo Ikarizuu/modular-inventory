@@ -1,15 +1,15 @@
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sheetsConfig } from "./client";
 import { sheetsOwner } from "./connection";
 import { SheetError } from "./mapper";
+import { runSheets } from "./run";
 import { reviewSheets } from "./sync";
 
-const input = z.object({
-  version: z.string().uuid(),
-  fingerprint: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+const preview = z.object({ version: z.string().uuid() }).strict();
+const run = z.union([preview.extend({ now: z.literal(true) }), preview.extend({
+  fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
   choices: z.record(z.string().regex(/^[a-f0-9-]{36}:[a-z][a-z0-9_.]{0,55}$/), z.enum(["app", "sheet"])).optional(),
-}).strict();
+})]);
 
 export async function handleSheets(request: Request, apply: boolean) {
   const config = sheetsConfig();
@@ -18,20 +18,18 @@ export async function handleSheets(request: Request, apply: boolean) {
   }
   const actor = await sheetsOwner();
   if (!actor) return Response.json({ error: "Owner access and Google Sheets are required." }, { status: 403 });
-  const parsed = input.safeParse(await request.json().catch(() => null));
-  if (!parsed.success || apply !== Boolean(parsed.data.fingerprint) || (!apply && parsed.data.choices)) {
+  const parsed = (apply ? run : preview).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
     return Response.json({ error: "Review the spreadsheet again." }, { status: 400 });
   }
   const headers = { "Cache-Control": "private, no-store" };
   try {
-    const plan = await reviewSheets(actor, parsed.data.version, parsed.data.choices);
-    if (!parsed.data.fingerprint) return Response.json({ review: plan.review }, { headers });
-    try {
-      await plan.apply(parsed.data.fingerprint);
-    } finally {
-      revalidatePath("/", "layout");
+    if (!apply) {
+      const plan = await reviewSheets(actor, parsed.data.version);
+      return Response.json({ review: plan.review }, { headers });
     }
-    return Response.json({ ok: true }, { headers });
+    const result = await runSheets({ actor, ...parsed.data });
+    return Response.json(result.status === "review" ? { review: result.review } : { ok: true }, { headers });
   } catch (error) {
     const message = error instanceof SheetError ? error.message
       : "Could not confirm the Google Sheets update. Check the connection and review again.";

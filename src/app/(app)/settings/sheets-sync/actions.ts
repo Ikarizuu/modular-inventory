@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { accessToken, editableSpreadsheet, fileId, revoke, seal, settingsPath, sheetsConfig, unseal } from "@/lib/sheets/client";
 import { getSheetLink, readStage, sheetsOwner, writeStage } from "@/lib/sheets/connection";
+import { cronConfigured } from "@/lib/sheets/schedule";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const changed = "The connection changed. Refresh before trying again.";
@@ -57,6 +58,21 @@ export async function linkSpreadsheet(input: unknown) {
   revalidatePath(settingsPath);
   revalidatePath("/dashboard");
   return { error: null };
+}
+
+export async function setDailySync(form: FormData) {
+  const owner = await sheetsOwner();
+  const version = z.string().uuid().safeParse(form.get("version"));
+  const mode = z.enum(["on", "off"]).safeParse(form.get("mode"));
+  if (!owner || !version.success || !mode.success) redirect(settingsPath + "?status=changed");
+  const enabled = mode.data === "on";
+  if (enabled && (!cronConfigured() || !sheetsConfig())) redirect(settingsPath + "?status=changed");
+  const { data, error } = await createAdminClient().rpc("set_sheet_schedule", {
+    p_actor: owner, p_version: version.data, p_enabled: enabled,
+  });
+  if (error || !data) redirect(settingsPath + "?status=changed");
+  revalidatePath(settingsPath);
+  redirect(settingsPath);
 }
 
 export async function disconnectSheet(form: FormData) {

@@ -14,6 +14,8 @@ An owner can connect one existing Google spreadsheet per business. Linking check
 
 Apply `supabase/migrations/20261230174034_google_sheets_connection.sql` after the Phase 3 migrations, then `supabase/migrations/20261230175032_sheets_item_sync.sql`. The second migration adds the last successful item snapshot, concurrency checks and owner-only sync events.
 
+Apply `supabase/migrations/20261230233048_scheduled_sheets_sync.sql` for run history and scheduling, even if you plan to sync manually. To test on a fresh local database, run `tests/sheets-schedule.sql` as the database administrator after the migrations. It rolls back the test data.
+
 Set these variables in `.env.local` or your deployment settings. Keep real values out of `.env.example` and Git.
 
 | Variable | Value |
@@ -26,6 +28,7 @@ Set these variables in `.env.local` or your deployment settings. Keep real value
 | `GOOGLE_CLOUD_PROJECT_NUMBER` | Numeric project number from the same Google Cloud project |
 | `GOOGLE_PICKER_API_KEY` | Restricted browser key |
 | `GOOGLE_SHEETS_TOKEN_KEY` | Server-only encryption key, 64 hexadecimal characters |
+| `CRON_SECRET` | Optional server-only secret for the daily job. Use a separate random value of at least 16 printable characters without spaces. |
 
 Generate the encryption key once in a private terminal.
 
@@ -55,6 +58,8 @@ Create new items in Inventory. To archive an item, clear its remaining stock thr
 
 ## Review changes and resolve conflicts
 
+After the first publish, **Sync now** checks both copies and applies clean changes immediately, including edits made by spreadsheet collaborators. Any conflict or invalid row stops the entire update and opens the review. Use **Review inventory tabs** whenever you want to inspect changes first.
+
 Select **Review inventory tabs** to compare both copies with the last successful update. Expand **Changes without conflicts** to check which fields will update inventory and which will update the sheet. Edits to different fields on the same item can sync together.
 
 When both copies changed the same field differently, compare **App value**, **Sheet value** and **Last sync**. Choose **Keep app** to replace the sheet value or **Keep sheet** to update inventory. Each conflict needs its own choice. Check the updated counts and make sure the purchase unit and conversion factor work together.
@@ -62,6 +67,15 @@ When both copies changed the same field differently, compare **App value**, **Sh
 Fix flagged values on the indicated rows of the Items tab, then select **Review again**. For a conversion error, you can also revise your choices. A new review clears previous choices. **Cancel** discards the review without saving. **Apply changes** becomes available once every issue and conflict is resolved. If either copy changed since review, start a fresh review. Avoid editing during an update.
 
 If an update is interrupted, check Inventory and the owner audit log before retrying. The app saves reviewed item edits in a database transaction before sending the [Google Sheets batch](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate). A failed export can leave those item edits saved. An interrupted update lock expires after three minutes. Review again before applying. If a first publish created tabs without confirming the saved snapshot, preserve them under different names before retrying. Disconnecting or disabling the module leaves exported data in the file.
+
+## Optional daily sync
+
+1. Review who can edit the spreadsheet. Their valid edits to item details, including costs, can be applied automatically. Stock and ledger tabs remain export-only.
+2. Generate a separate random secret with the command above. Set `CRON_SECRET` in the Vercel project's production environment and redeploy. Keep the secret out of the browser, URLs and Git. The [Vercel Cron configuration](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs) sends the secret in the authorization header. The endpoint rejects requests without a matching secret.
+3. Publish the inventory tabs manually once. In **Settings → Google Sheets**, select **Turn on daily sync**. The schedule in `vercel.json` requests `GET /api/cron/sheets-sync` daily at 02:00 UTC (10:00 AM in Manila). Actual delivery may vary. Only one daily attempt per linked file connection and UTC date can start. Manual retries are available the same day.
+4. Check **Recent syncs** for the five most recent attempts in the business time zone. If the dashboard says **Review needed**, select **Review inventory tabs** to compare the latest values. Resolve conflicts and correct flagged rows. For an unconfirmed update, check both copies and the audit log before retrying.
+
+The job skips a disabled module, an unlinked file, an inactive or demoted scheduling owner, and an update already in progress. A new connection starts with daily sync off. To stop automatic updates while keeping the connection, select **Turn off daily sync**. Disabling the module alone preserves the opt-in for when the module is enabled again.
 
 ## Verify the connection
 

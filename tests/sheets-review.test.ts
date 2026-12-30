@@ -29,6 +29,20 @@ function fixture() {
   return { item, catalog, grid, row, compare };
 }
 
+test("auto-sync only accepts clean changes after the first publish", () => {
+  const { item, row, compare } = fixture();
+  const review = { ...compare().plan, initial: true, fingerprint: "", itemCount: 1, stockCount: 0, ledgerCount: 0 };
+  assert.equal(reviewSelection(review, {}).canAutoSync, false);
+  row[1] = "Green tea";
+  item.supplier = "New supplier";
+  assert.equal(compare().canAutoSync, true);
+  item.name = "Black tea";
+  assert.equal(compare().canAutoSync, false);
+  assert.equal(compare({ "tea:name": "app" }).canAutoSync, false);
+  row[1] = "";
+  assert.equal(compare().canAutoSync, false);
+});
+
 test("requires exactly one source per conflict and uses only selected sheet fields", () => {
   const { item, row, compare } = fixture();
   item.name = "Green tea";

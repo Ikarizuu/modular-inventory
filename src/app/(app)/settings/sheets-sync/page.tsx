@@ -4,10 +4,11 @@ import { SheetPicker } from "@/components/sync/sheet-picker";
 import { ItemSync } from "@/components/sync/item-sync";
 import { requireOwner } from "@/lib/auth/roles";
 import { sheetsConfig } from "@/lib/sheets/client";
-import { getSheetLink, readStage } from "@/lib/sheets/connection";
+import { getSheetLink, getSheetRuns, readStage, runLabel } from "@/lib/sheets/connection";
+import { cronConfigured } from "@/lib/sheets/schedule";
 import { formatTimestamp } from "@/lib/utils/dates";
 import { getBusinessSettings } from "@/modules/guards";
-import { disconnectSheet } from "./actions";
+import { disconnectSheet, setDailySync } from "./actions";
 
 export const metadata = { title: "Google Sheets" };
 
@@ -25,6 +26,8 @@ export default async function SheetsPage({ searchParams }: { searchParams: Promi
   if (!settings?.modules.sheets_sync) redirect("/settings");
   const config = sheetsConfig();
   const { data: link, error } = await getSheetLink();
+  const runs = link && await getSheetRuns(link.version);
+  const canSchedule = !!config && cronConfigured() && !!link?.last_synced_at;
   const pending = !link && config && await readStage(config, owner.userId, "sheets_picker");
   const { status } = await searchParams;
   const notice = !link && status && messages.get(status);
@@ -53,7 +56,36 @@ export default async function SheetsPage({ searchParams }: { searchParams: Promi
               <p className="tabular text-ink-muted">Linked {formatTimestamp(link.connected_at, settings.timezone)}</p>
               {link.last_synced_at && <p className="tabular text-ink-muted">Last update {formatTimestamp(link.last_synced_at, settings.timezone)}</p>}
             </div>
-            {config && <ItemSync version={link.version} key={link.version} />}
+            {config && <ItemSync version={link.version} key={link.version + String(link.daily_enabled)}
+              initialized={!!link.last_synced_at} />}
+            <section className="space-y-2 border-t border-border pt-4">
+              <h2 className="text-base font-semibold">Daily sync · {link.daily_enabled ? "On" : "Off"}</h2>
+              <p className="text-sm text-ink-muted">Scheduled for 02:00 UTC. Spreadsheet editors can change item details and costs in the app. Conflicts or invalid rows pause the update for review.</p>
+              {!link.last_synced_at ? <p className="text-sm">Publish the inventory tabs first to enable daily sync.</p>
+                : !cronConfigured() && <p className="text-sm">Set <code>CRON_SECRET</code> in Vercel and redeploy to run daily sync.</p>}
+              <form action={setDailySync}>
+                <input type="hidden" name="version" value={link.version} />
+                <input type="hidden" name="mode" value={link.daily_enabled ? "off" : "on"} />
+                <button disabled={!link.daily_enabled && !canSchedule}
+                  className="min-h-11 rounded-[6px] border border-border px-4 font-semibold hover:bg-mist disabled:opacity-60">
+                  {link.daily_enabled ? "Turn off daily sync" : "Turn on daily sync"}
+                </button>
+              </form>
+            </section>
+            <section className="space-y-2 border-t border-border pt-4">
+              <h2 className="text-base font-semibold">Recent syncs</h2>
+              {runs?.error ? <p role="alert">Could not load sync history.</p> : runs?.data?.length ? (
+                <ul className="divide-y divide-border text-sm">
+                  {runs.data.map((run) => (
+                    <li key={run.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
+                      <span>{run.daily_date ? "Daily" : "Manual"} · <time className="tabular text-ink-muted"
+                        dateTime={run.started_at}>{formatTimestamp(run.started_at, settings.timezone)}</time></span>
+                      <span className={run.status === "failed" ? "text-danger" : "font-medium"}>{runLabel(run)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="text-sm text-ink-muted">No sync attempts recorded yet.</p>}
+            </section>
             {status === "changed" && <p role="alert" className="text-danger">Could not confirm the change. Refresh before trying again.</p>}
             <details className="border-t border-border">
               <summary className="min-h-11 cursor-pointer pt-3 font-medium">Disconnect or change spreadsheet</summary>

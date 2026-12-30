@@ -20,8 +20,8 @@ type Connection = {
   locked_until: string | null;
 };
 
-async function loadCatalog(): Promise<Catalog> {
-  const client = await createClient();
+async function loadCatalog(scheduledClient?: ReturnType<typeof createAdminClient>): Promise<Catalog> {
+  const client = scheduledClient ?? await createClient();
   const [items, prices, categories, definitions, locations, transactions, recipes, settings] = await Promise.all([
     loadRows<Catalog["items"][number]>((a, b) => client.from("items").select("*").order("id").range(a, b)),
     loadRows<Catalog["prices"][number]>((a, b) => client.from("item_pricing")
@@ -35,19 +35,23 @@ async function loadCatalog(): Promise<Catalog> {
       .select("*").order("created_at").order("id").range(a, b)),
     loadRows<{ output_id: string; recipe_items: { item_id: string }[] }>((a, b) => client.from("recipes")
       .select("output_id, recipe_items(item_id)").order("output_id").range(a, b)),
-    getBusinessSettings(),
+    scheduledClient
+      ? scheduledClient.from("business_settings").select("modules").eq("id", 1).eq("setup_completed", true)
+        .single().then(({ data }) => data)
+      : getBusinessSettings(),
   ]);
   if (!settings?.modules.sheets_sync || !items || !prices || !categories || !definitions ||
     !locations || !transactions || !recipes) throw new SheetError("Could not load all inventory records. Review again.");
+  const activeRecipes = settings.modules.recipes ? recipes : [];
   return { items, prices, categories, definitions, locations, transactions, conversions: settings.modules.unit_conversions,
-    recipeOutputs: recipes.map((recipe) => recipe.output_id),
-    recipeInputs: recipes.flatMap((recipe) => recipe.recipe_items.map((line) => line.item_id)).sort() };
+    recipeOutputs: activeRecipes.map((recipe) => recipe.output_id),
+    recipeInputs: activeRecipes.flatMap((recipe) => recipe.recipe_items.map((line) => line.item_id)).sort() };
 }
 
 const changed = "The spreadsheet or inventory changed. Review again before applying.";
 const incomplete = "The spreadsheet update was not confirmed. Reviewed item edits may already be saved. Check both copies and review again.";
 
-export async function reviewSheets(actor: string, version: string, choices: Choices = {}) {
+export async function reviewSheets(actor: string, version: string, choices: Choices = {}, scheduledRevision?: string) {
   const config = sheetsConfig();
   if (!actor || !config) throw new SheetError("Check owner access and Google Sheets setup.");
   const admin = createAdminClient();
@@ -55,12 +59,13 @@ export async function reviewSheets(actor: string, version: string, choices: Choi
     .select("spreadsheet_id, encrypted_refresh_token, revision, sheet_state, locked_until")
     .eq("id", 1).eq("version", version).maybeSingle<Connection>();
   if (error || !link) throw new SheetError("Could not load this connection. Check the database setup and refresh.");
+  if (scheduledRevision && (link.revision !== scheduledRevision || !link.sheet_state)) throw new SheetError(changed);
   if (link.locked_until && Date.parse(link.locked_until) > Date.now()) throw new SheetError("Another update is in progress. Try again shortly.");
 
   const refresh = unseal(config, "sheet:" + link.spreadsheet_id, link.encrypted_refresh_token);
   const book = workbook(link.spreadsheet_id, await accessToken(config, refresh), version);
   const { sheet_state: baseline, revision } = link;
-  const [catalog, previous] = await Promise.all([loadCatalog(), book.read(baseline?.tabs)]);
+  const [catalog, previous] = await Promise.all([loadCatalog(scheduledRevision ? admin : undefined), book.read(baseline?.tabs)]);
   const plan = compareItems(catalog, baseline, previous.grid, choices, previous.formulas);
 
   // Exports must show the names and units that will exist after the import.
