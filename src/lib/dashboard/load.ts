@@ -2,6 +2,7 @@ import { loadRows } from "@/lib/inventory/batch-stock";
 import type { Pricing } from "@/lib/inventory/costing";
 import type { BatchBalance } from "@/lib/inventory/movements";
 import { loadRecipes } from "@/lib/inventory/recipes";
+import { getSheetLink } from "@/lib/sheets/connection";
 import { createClient } from "@/lib/supabase/server";
 import { businessDate } from "@/lib/utils/dates";
 import type { AuditLog, BusinessSettings, Expense, Item, Location, Sale, SaleItem, StockOnHand, StockTransaction } from "@/types/database";
@@ -29,7 +30,7 @@ export async function loadDashboard(period: Period, settings: BusinessSettings) 
     .select("amount, location_id, expense_date, due_date, expense_categories(name)")
     .eq("is_void", false).match(scope);
 
-  const [locations, receipts, lines, losses, expenses, due, catalog, stock, expiring, pricing, recipes, activity] =
+  const [locations, receipts, lines, losses, expenses, due, catalog, stock, expiring, pricing, recipes, activity, sheets] =
     await Promise.all([
       loadRows<Place>((a, b) => client.from("locations").select("id, name, is_active")
         .order("sort_order").order("name").order("id").range(a, b)),
@@ -69,6 +70,7 @@ export async function loadDashboard(period: Period, settings: BusinessSettings) 
       client.from("audit_logs").select("summary_public, location_id, created_at, actor_name_snapshot, profiles!inner(full_name)")
         .match(scope).eq("profiles.role", "staff").order("created_at", { ascending: false }).order("id")
         .limit(5).returns<Activity[]>(),
+      modules.sheets_sync ? getSheetLink() : null,
     ]);
 
   if (!locations || !receipts || !lines || !losses || !expenses || !due || !catalog || !stock ||
@@ -76,5 +78,7 @@ export async function loadDashboard(period: Period, settings: BusinessSettings) 
   const waste = losses.map((loss) => ({ ...loss, date: businessDate(timezone, new Date(loss.created_at)) }))
     .filter(({ date }) => date >= previous && date <= end);
 
-  return { locations, receipts, lines, waste, expenses, due, catalog, stock, expiring, pricing, recipes, activity: activity.data };
+  const sheetStatus = sheets?.error ? "Connection unavailable" : sheets?.data
+    ? "Linked to " + sheets.data.spreadsheet_title : "No spreadsheet linked";
+  return { locations, receipts, lines, waste, expenses, due, catalog, stock, expiring, pricing, recipes, activity: activity.data, sheetStatus };
 }

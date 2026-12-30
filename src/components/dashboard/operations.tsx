@@ -134,6 +134,13 @@ export function Operations({ data, report, settings, location, today }: {
               </li>
             ))}
           </ol>
+          {modules.sheets_sync && <div className="mt-3 border-t border-border pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <h3 className="font-semibold">Google Sheets</h3>
+              <Link href="/settings/sheets-sync" className={link}>Manage connection →</Link>
+            </div>
+            <p className="break-words text-sm text-ink-muted">{data.sheetStatus}</p>
+          </div>}
         </section>
       </div>
     </div>

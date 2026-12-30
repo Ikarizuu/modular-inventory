@@ -199,8 +199,8 @@ Core tables (protected with Row-Level Security):
    - **3.4 — Expenses and utilities.** Apply `20261230172014_expenses_and_utilities.sql` after the sales migrations. Enable Expenses in Settings for owner access to `/expenses`. Record shared or location-specific costs using 14 default categories or add custom ones. Review and save each weekly, monthly or yearly repeat with Next bill. Unpaid bills become overdue after their due date in the business timezone. Totals include paid and unpaid entries by expense date and exclude voids.
    - **3.5 — Owner Profit and Sales Dashboard.** Owners use `/dashboard` to compare today, 7 days, 30 days or custom dates against the preceding equal-length period. Use recorded sales and waste costs for profit and current prices or recipes for stock value. Flag missing costs. Include shared expenses once in the business total and exclude them from individual branches. Review trends, item rankings, expense categories, monthly increases and waste sources. Stock, recurring bill alerts and recent staff activity show current conditions. Sync status follows in Phase 4 and POS metrics in Phase 5.
 4. **Phase 4 — Two-Way Google Sheets Sync**
-   - Google OAuth setup & Sheet linking
-   - Safe-column two-way sync + read-only stock/ledger tabs
+   - **4.1 — Google OAuth and spreadsheet linking.** Apply `20261230174034_google_sheets_connection.sql` and follow [Google Sheets setup](docs/SETUP_GOOGLE_SHEETS.md). Owners enable the module and select one editable file at `/settings/sheets-sync`. Link and disconnect events are owner-only. The dashboard shows connection status. Linking changes no inventory or spreadsheet rows.
+   - **4.2 — Safe-column two-way sync and read-only stock and ledger tabs.**
    - Row validation & conflict diff preview
    - One-click `"Sync Now"` + optional daily Vercel Cron auto-sync
 5. **Phase 5 — Optional POS Module & Open-Source Polish**

@@ -73,7 +73,7 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
   {
     key: "sheets_sync",
     label: "Google Sheets two-way sync",
-    description: "Sync safe item details both ways with read-only stock and ledger tabs.",
+    description: "Connect a Google account and link a spreadsheet from Settings.",
     ownerOnly: true,
     phase: 4,
   },
@@ -88,7 +88,7 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
 
 // Keep setup preferences for upcoming modules without linking to empty routes.
 export function isAvailable(key: ModuleKey): boolean {
-  return MODULE_DEFINITIONS.some((mod) => mod.key === key && mod.phase <= 3);
+  return MODULE_DEFINITIONS.some((mod) => mod.key === key && mod.phase <= 4);
 }
 
 export interface TemplateDefinition {
