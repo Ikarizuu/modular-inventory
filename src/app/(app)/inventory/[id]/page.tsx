@@ -2,13 +2,16 @@ import { notFound } from "next/navigation";
 import { EditItemButton, ItemDetailHeader, StockInForm } from "@/components/inventory/inventory-workspace";
 import { requireActiveUser } from "@/lib/auth/roles";
 import { formatDualQty } from "@/lib/inventory/units";
-import { TX_TYPE_LABELS } from "@/lib/inventory/ledger";
+import { stockStatus, TX_TYPE_LABELS } from "@/lib/inventory/ledger";
 import { createClient } from "@/lib/supabase/server";
+import { getBusinessSettings } from "@/modules/guards";
+import { formatShortDate, formatTimestamp } from "@/lib/utils/dates";
 import type { StockTransaction } from "@/types/database";
 
 export default async function InventoryItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const context = await requireActiveUser();
+  const [context, settings] = await Promise.all([requireActiveUser(), getBusinessSettings()]);
+  const expiration = !!settings?.modules.expiration;
   const supabase = await createClient();
   const { data: item } = await supabase.from("items").select("*").eq("id", id).maybeSingle();
   if (!item) notFound();
@@ -21,9 +24,12 @@ export default async function InventoryItemPage({ params }: { params: Promise<{ 
     context.isOwner ? supabase.from("categories").select("id, name").eq("is_active", true).order("sort_order").order("name") : Promise.resolve({ data: [] }),
     supabase.from("custom_field_definitions").select("*").eq("is_active", true).eq("entity_type", "item").order("sort_order"),
   ]);
-  const locations = (locationsResult.data ?? []).filter((location) => context.isOwner || context.locationIds.includes(location.id));
-  const visibleStocks = (stockResult.data ?? []).filter((row) => context.isOwner || context.locationIds.includes(row.location_id));
+  if (stockResult.error || locationsResult.error) {
+    return <p role="alert" className="text-danger">Could not load location balances. Refresh to try again.</p>;
+  }
+  const locations = locationsResult.data.filter((location) => context.isOwner || context.locationIds.includes(location.id));
   const locationNames = new Map(locations.map((location) => [location.id, location.name]));
+  const visibleStocks = stockResult.data.filter((row) => locationNames.has(row.location_id));
   const visibleHistory = ((historyResult.data ?? []) as StockTransaction[]).filter((row) => context.isOwner || context.locationIds.includes(row.location_id));
   const total = visibleStocks.reduce((sum, row) => sum + Number(row.qty_base), 0);
   return <section className="space-y-6">
@@ -31,11 +37,62 @@ export default async function InventoryItemPage({ params }: { params: Promise<{ 
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-5">
         <section className="rounded-panel border border-border bg-surface p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Stock on hand</h2><p className="mt-1 text-sm text-ink-muted">{formatDualQty(total, item.base_unit, item.purchase_unit, Number(item.conversion_factor))} across available locations</p></div><div className="text-right"><p className="text-xs text-ink-muted">Low stock alert</p><p className="tabular font-semibold">{formatDualQty(Number(item.low_stock_threshold), item.base_unit, item.purchase_unit, Number(item.conversion_factor))}</p></div></div>
-          <div className="mt-4 divide-y divide-border">{locations.map((location) => { const qty = visibleStocks.find((row) => row.location_id === location.id)?.qty_base ?? 0; return <div key={location.id} className="flex items-center justify-between py-3 text-sm"><span className="text-ink-muted">{location.name}</span><span className="tabular font-semibold">{formatDualQty(Number(qty), item.base_unit, item.purchase_unit, Number(item.conversion_factor))}</span></div>; })}{locations.length === 0 && <p className="py-4 text-sm text-ink-muted">No locations are assigned to your account.</p>}</div>
+          <div className="mt-4 divide-y divide-border">
+            {locations.map((location) => {
+              const qty = Number(visibleStocks.find((row) => row.location_id === location.id)?.qty_base ?? 0);
+              const state = stockStatus(qty, Number(item.low_stock_threshold));
+              return (
+                <div key={location.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div className="min-w-0 break-words">
+                    <p>{location.name}</p>
+                    {state !== "ok" && (
+                      <p className={`text-xs font-semibold ${state === "out" ? "text-danger" : "text-warn"}`}>
+                        {state === "out" ? "Out of stock" : "Low stock"}
+                      </p>
+                    )}
+                  </div>
+                  <span className="tabular font-semibold">
+                    {formatDualQty(qty, item.base_unit, item.purchase_unit, Number(item.conversion_factor))}
+                  </span>
+                </div>
+              );
+            })}
+            {!locations.length && <p className="py-4 text-ink-muted">No locations are assigned to your account.</p>}
+          </div>
         </section>
-        <section className="overflow-hidden rounded-panel border border-border bg-surface"><div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Recent activity</h2></div>{visibleHistory.length ? <div className="divide-y divide-border">{visibleHistory.map((tx) => <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm"><div><p className="font-medium">{TX_TYPE_LABELS[tx.tx_type]}</p><p className="text-xs text-ink-muted">{locationNames.get(tx.location_id) ?? "Location"}{tx.note ? ` · ${tx.note}` : ""}{tx.batch_code ? ` · Batch ${tx.batch_code}` : ""}</p></div><div className="text-right"><p className={`tabular font-semibold ${Number(tx.qty_delta_base) < 0 ? "text-ink" : "text-accent"}`}>{Number(tx.qty_delta_base) > 0 ? "+" : ""}{formatDualQty(Number(tx.qty_delta_base), item.base_unit, item.purchase_unit, Number(item.conversion_factor))}</p><time className="text-xs text-ink-muted" dateTime={tx.created_at}>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(tx.created_at))}</time></div></div>)}</div> : <p className="px-5 py-8 text-sm text-ink-muted">No stock activity has been recorded.</p>}</section>
+        <section className="overflow-hidden rounded-[12px] border border-border bg-surface">
+          <div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Recent activity</h2></div>
+          {visibleHistory.length ? (
+            <div className="divide-y divide-border">
+              {visibleHistory.map((tx) => (
+                <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                  <div className="min-w-0 break-words">
+                    <p className="font-medium">{TX_TYPE_LABELS[tx.tx_type]}</p>
+                    <p className="text-xs font-medium text-ink-muted">{locationNames.get(tx.location_id) ?? "Location"}</p>
+                    {expiration && (tx.batch_code || tx.expires_at) && (
+                      <p className="tabular text-xs font-medium text-ink-muted">
+                        {[tx.batch_code && `Batch ${tx.batch_code}`,
+                          tx.expires_at && `Expiration date ${formatShortDate(tx.expires_at)}`].filter(Boolean).join(" / ")}
+                      </p>
+                    )}
+                    {tx.note && <p className="text-ink-muted">{tx.note}</p>}
+                  </div>
+                  <div className="text-right">
+                    <p className={`tabular font-semibold ${tx.qty_delta_base < 0 ? "text-ink" : "text-accent"}`}>
+                      {tx.qty_delta_base > 0 ? "+" : ""}
+                      {formatDualQty(tx.qty_delta_base, item.base_unit, item.purchase_unit, Number(item.conversion_factor))}
+                    </p>
+                    <time className="tabular text-xs font-medium text-ink-muted" dateTime={tx.created_at}>
+                      {formatTimestamp(tx.created_at, settings?.timezone)}
+                    </time>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : <p className="px-5 py-8 text-ink-muted">No stock activity has been recorded.</p>}
+        </section>
       </div>
-      <aside className="space-y-4"><StockInForm item={item} locations={locations as never} />{Object.entries(item.custom_fields ?? {}).filter(([, value]) => value !== null && value !== "").length > 0 && <section className="rounded-panel border border-border bg-surface p-4"><h2 className="font-semibold">Additional details</h2><dl className="mt-3 space-y-2 text-sm">{Object.entries(item.custom_fields ?? {}).filter(([, value]) => value !== null && value !== "").map(([key, value]) => <div className="flex justify-between gap-4" key={key}><dt className="text-ink-muted">{fieldsResult.data?.find((field) => field.field_key === key)?.label ?? key.replaceAll("_", " ")}</dt><dd className="text-right font-medium">{String(value)}</dd></div>)}</dl></section>}</aside>
+      <aside className="space-y-4"><StockInForm item={item} locations={locations} expiration={expiration} />{Object.entries(item.custom_fields ?? {}).filter(([, value]) => value !== null && value !== "").length > 0 && <section className="rounded-panel border border-border bg-surface p-4"><h2 className="font-semibold">Additional details</h2><dl className="mt-3 space-y-2 text-sm">{Object.entries(item.custom_fields ?? {}).filter(([, value]) => value !== null && value !== "").map(([key, value]) => <div className="flex justify-between gap-4" key={key}><dt className="text-ink-muted">{fieldsResult.data?.find((field) => field.field_key === key)?.label ?? key.replaceAll("_", " ")}</dt><dd className="text-right font-medium">{String(value)}</dd></div>)}</dl></section>}</aside>
     </div>
   </section>;
 }

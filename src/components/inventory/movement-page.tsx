@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireActiveUser } from "@/lib/auth/roles";
 import { TX_TYPE_LABELS } from "@/lib/inventory/ledger";
-import type { BatchBalance, MovementMode, StockItem, StockLocation } from "@/lib/inventory/movements";
+import { loadBatchStock } from "@/lib/inventory/batch-stock";
+import type { MovementMode, StockItem } from "@/lib/inventory/movements";
 import { formatSignedQtyDelta } from "@/lib/inventory/units";
 import { createClient } from "@/lib/supabase/server";
 import { formatTimestamp } from "@/lib/utils/dates";
@@ -14,50 +15,21 @@ type RecentMovement = Pick<StockTransaction,
   "id" | "item_id" | "location_id" | "tx_type" | "qty_delta_base" | "created_at" | "note"
 > & { items: Pick<StockItem, "name" | "base_unit"> };
 
-// Walk the entire result so a large catalog cannot silently hide stock.
-async function loadRows<T>(
-  fetchPage: (start: number, end: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-) {
-  const rows: T[] = [];
-  for (;;) {
-    const { data, error } = await fetchPage(rows.length, rows.length + 499);
-    if (error || !data) return null;
-    rows.push(...data);
-    if (data.length < 500) return rows;
-  }
-}
-
 export async function MovementPage({ mode }: { mode: MovementMode }) {
   const [context, settings] = await Promise.all([requireActiveUser(), getBusinessSettings()]);
   if (!settings?.modules[mode]) redirect("/inventory");
 
   const transfer = mode === "transfers";
   const supabase = await createClient();
-  const [places, items, balances, history] = await Promise.all([
-    supabase.from("locations").select("id, name").eq("is_active", true)
-      .order("sort_order").order("name").returns<StockLocation[]>(),
-    loadRows<StockItem>((start, end) =>
-      supabase.from("items").select("id, name, sku, base_unit, purchase_unit, conversion_factor")
-        .eq("is_active", true).order("name").order("id").range(start, end).returns<StockItem[]>()
-    ),
-    loadRows<BatchBalance>((start, end) =>
-      supabase.from("stock_by_batch").select("item_id, location_id, batch_code, expires_at, qty_base")
-        .order("location_id").order("item_id").order("expires_at", { nullsFirst: false })
-        .order("batch_code").range(start, end).returns<BatchBalance[]>()
-    ),
+  const [{ locations, stock, available, error }, history] = await Promise.all([
+    loadBatchStock(supabase, context),
     supabase.from("stock_transactions")
       .select("id, item_id, location_id, tx_type, qty_delta_base, created_at, note, items!inner(name, base_unit)")
       .in("tx_type", transfer ? ["transfer_in", "transfer_out"] : ["waste"])
       .order("created_at", { ascending: false }).limit(20).returns<RecentMovement[]>(),
   ]);
 
-  const locations = (places.data ?? []).filter((place) =>
-    context.isOwner || context.locationIds.includes(place.id)
-  );
   const names = new Map(locations.map((place) => [place.id, place.name]));
-  const stock = balances?.filter((row) => names.has(row.location_id));
-  const ids = new Set(stock?.map((row) => row.item_id));
-  const available = items?.filter((item) => ids.has(item.id));
 
   return (
     <section className="space-y-5">
@@ -71,7 +43,7 @@ export async function MovementPage({ mode }: { mode: MovementMode }) {
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="min-w-0 rounded-[12px] border border-border bg-surface p-4 sm:p-6">
-          {places.error || !stock || !available ? (
+          {error || !stock || !available ? (
             <p role="alert" className="text-danger">Could not load stock. Refresh the page to try again.</p>
           ) : locations.length < (transfer ? 2 : 1) ? (
             <p>{transfer ? "Transfers need two active locations." : "You need an active location."}{" "}

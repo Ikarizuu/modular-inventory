@@ -187,7 +187,7 @@ Core tables (protected with Row-Level Security):
    - **2.2 — Inventory and Stock In.** Search and filter `/inventory`, create and edit items as the owner, configure conversions and custom fields, and receive stock at `/inventory/[id]`.
    - **2.3 — Transfers and waste.** Move stock between accessible locations at `/inventory/transfers`. Record spoilage, damage or internal use at `/inventory/waste`. Preserve batches, audit both locations and keep costs private. Requires the `inventory_transfers_and_waste` migration after `0005_rls_policies.sql`.
    - **2.4 — Expiration and batches.** Show expired and soon-to-expire stock by location and remaining batch quantity at `/inventory/expiring`.
-   - **2.5 — Counts and alerts.** Record opening and closing counts at `/inventory/counts`, post adjustments and flag low stock by location.
+   - **2.5 — Counts and alerts.** Record opening and closing counts by location and batch at `/inventory/counts`. Blank rows are skipped and zero is an explicit count. Review differences before saving. Each measured row is audited, and only discrepancies post stock adjustments. Inventory flags low and out-of-stock items per location using the item's threshold. Apply `20261230122532_inventory_counts.sql` after the transfers and waste migration.
    - **2.6 — Owner settings.** Manage locations, categories, custom fields and module switches after setup.
 3. **Phase 3 — Recipes, Sales Log, Expenses & Owner Dashboard**
    - Recipe builder & prep batches with automatic ingredient deduction

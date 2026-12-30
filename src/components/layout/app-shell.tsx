@@ -7,6 +7,8 @@ import {
   ArrowLeftRight,
   BookOpen,
   Boxes,
+  CalendarClock,
+  ClipboardCheck,
   ClipboardList,
   LayoutDashboard,
   LogOut,
@@ -65,6 +67,13 @@ export function AppShell({
       show: true,
     },
     {
+      href: "/inventory/counts",
+      label: "Stock counts",
+      shortLabel: "Counts",
+      icon: ClipboardCheck,
+      show: true,
+    },
+    {
       href: "/inventory/transfers",
       label: "Transfers",
       shortLabel: "Move",
@@ -77,6 +86,13 @@ export function AppShell({
       shortLabel: "Waste",
       icon: Trash2,
       show: modules.waste,
+    },
+    {
+      href: "/inventory/expiring",
+      label: "Expiration",
+      shortLabel: "Expiry",
+      icon: CalendarClock,
+      show: modules.expiration,
     },
     {
       href: "/recipes",
@@ -123,7 +139,10 @@ export function AppShell({
   ].filter((item) => item.show);
 
   // Mobile sticky bottom bar caps at 5 thumb-reachable primary destinations.
-  const mobileNavItems = navItems.slice(0, 5);
+  // Counts and expiration are also linked from Inventory.
+  const mobileNavItems = navItems.filter((item) =>
+    item.href !== "/inventory/expiring" && item.href !== "/inventory/counts"
+  ).slice(0, 5);
 
   function isActive(href: string): boolean {
     if (href === "/inventory") {
@@ -131,6 +150,8 @@ export function AppShell({
         pathname === "/inventory" ||
         (pathname.startsWith("/inventory/") &&
           !pathname.startsWith("/inventory/transfers") &&
+          !pathname.startsWith("/inventory/expiring") &&
+          !pathname.startsWith("/inventory/counts") &&
           !pathname.startsWith("/inventory/waste"))
       );
     }
@@ -239,7 +260,8 @@ export function AppShell({
         >
           {mobileNavItems.map((item) => {
             const Icon = item.icon;
-            const active = isActive(item.href);
+            const active = isActive(item.href) ||
+              (item.href === "/inventory" && ["/inventory/expiring", "/inventory/counts"].includes(pathname));
             return (
               <Link
                 key={item.href}

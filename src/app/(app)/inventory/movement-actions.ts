@@ -70,6 +70,8 @@ export async function recordMovement(input: unknown) {
   revalidatePath(`/inventory/${data.item}`);
   revalidatePath("/inventory/transfers");
   revalidatePath("/inventory/waste");
+  revalidatePath("/inventory/expiring");
+  revalidatePath("/inventory/counts");
   revalidatePath("/audit-logs");
   return { error: null };
 }

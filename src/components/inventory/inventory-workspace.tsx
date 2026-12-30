@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
-import { Plus, Search, X } from "lucide-react";
+import { CalendarClock, ClipboardCheck, Plus, Search, X } from "lucide-react";
 import { saveItem, recordStockIn } from "@/app/(app)/inventory/actions";
-import { formatDualQty } from "@/lib/inventory/units";
+import { formatDualQty, formatQty } from "@/lib/inventory/units";
 import { ITEM_TYPE_LABELS, stockStatus } from "@/lib/inventory/ledger";
 import type { CustomFieldDefinition, Item, Location } from "@/types/database";
 
-type InventoryRow = Item & { stock: number };
+type InventoryRow = Item & { byLocation: Record<string, number> };
 type Category = { id: string; name: string };
 type PriceRow = { cost_per_base_unit: number } | null;
 
@@ -16,37 +16,142 @@ const inputClass = "mt-1 min-h-10 w-full rounded-control border border-border-st
 const labelClass = "block text-[13px] font-medium text-ink";
 const buttonClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-control bg-accent px-3.5 text-sm font-semibold text-accent-ink hover:bg-accent-strong disabled:cursor-wait disabled:opacity-60";
 
-export function InventoryWorkspace({ items, categories, locations, fields, isOwner }: {
+export function InventoryWorkspace({ items, categories, locations, fields, isOwner, expiration }: {
   items: InventoryRow[];
   categories: Category[];
   locations: Location[];
   fields: CustomFieldDefinition[];
   isOwner: boolean;
+  expiration: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Item | null>(null);
-  const filtered = useMemo(() => items.filter((item) => {
-    const matches = `${item.name} ${item.sku ?? ""} ${item.supplier ?? ""}`.toLowerCase().includes(query.toLowerCase());
-    return matches && (status === "all" || stockStatus(item.stock, Number(item.low_stock_threshold)) === status);
-  }), [items, query, status]);
-  const lowCount = items.filter((item) => stockStatus(item.stock, Number(item.low_stock_threshold)) !== "ok").length;
+  const [location, setLocation] = useState("");
+  const rows = useMemo(() => {
+    const places = locations.filter((place) => !location || place.id === location);
+    return items.map((item) => {
+      const balances = places.map((place) => {
+        const qty = item.byLocation[place.id] ?? 0;
+        return { place, qty, state: stockStatus(qty, item.low_stock_threshold) };
+      });
+      const alerts = balances.filter((entry) => entry.state !== "ok");
+      const total = balances.reduce((sum, entry) => sum + entry.qty, 0);
+      return { item, total, alerts };
+    });
+  }, [items, locations, location]);
+  const search = query.trim().toLowerCase();
+  const filtered = rows.filter(({ item, alerts }) => {
+    const matches = `${item.name} ${item.sku ?? ""} ${item.supplier ?? ""}`.toLowerCase().includes(search);
+    if (!matches || status === "all") return matches;
+    if (status === "attention") return alerts.length > 0;
+    if (status === "ok") return !alerts.length;
+    return alerts.some((entry) => entry.state === status);
+  });
+  const lowCount = rows.filter(({ alerts }) => alerts.length).length;
+  const multi = locations.length > 1 && !location;
   const open = (item?: Item) => { setEditing(item ?? null); setShowForm(true); };
   return <section className="space-y-5">
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><h1 className="text-2xl font-semibold tracking-tight">Inventory</h1><p className="mt-1 text-sm text-ink-muted">{items.length} items · {lowCount} need attention</p></div>
-      {isOwner && <button type="button" className={buttonClass} onClick={() => open()}><Plus size={16} /> Add item</button>}
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Inventory</h1>
+        <p className="tabular mt-1 text-ink-muted">{items.length} items{locations.length > 0 && `, ${lowCount} need attention`}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/inventory/counts" className="inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-border-strong bg-surface px-3 font-medium hover:bg-mist">
+          <ClipboardCheck size={16} strokeWidth={1.75} aria-hidden /> Stock counts
+        </Link>
+        {expiration && (
+          <Link href="/inventory/expiring" className="inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-border-strong bg-surface px-3 font-medium hover:bg-mist">
+            <CalendarClock size={16} strokeWidth={1.75} aria-hidden /> Expiration
+          </Link>
+        )}
+        {isOwner && <button type="button" className={`${buttonClass} min-h-11`} onClick={() => open()}><Plus size={16} /> Add item</button>}
+      </div>
     </header>
-    <div className="flex flex-col gap-3 sm:flex-row">
-      <label className="relative min-w-0 flex-1"><span className="sr-only">Search inventory</span><Search size={16} className="absolute left-3 top-3 text-ink-muted"/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, SKU, supplier" className={`${inputClass} mt-0 pl-9`} /></label>
-      <label className="sm:w-48"><span className="sr-only">Filter by stock status</span><select value={status} onChange={(e) => setStatus(e.target.value)} className={`${inputClass} mt-0`}><option value="all">All stock levels</option><option value="low">Low stock</option><option value="out">Out of stock</option><option value="ok">In stock</option></select></label>
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
+      <label className="relative min-w-0 sm:col-span-2 lg:col-span-1">
+        <span className="sr-only">Search inventory</span>
+        <Search size={16} className="absolute left-3 top-3.5 text-ink-muted" aria-hidden />
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+          placeholder="Name, SKU or supplier" className={`${inputClass} mt-0 min-h-11 pl-9`} />
+      </label>
+      {!!locations.length && (
+        <>
+          <label className="min-w-0">
+            <span className="sr-only">Location</span>
+            <select value={location} onChange={(e) => setLocation(e.target.value)} className={`${inputClass} mt-0 min-h-11`}>
+              {locations.length > 1 && <option value="">All locations</option>}
+              {locations.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
+            </select>
+          </label>
+          <label className="min-w-0">
+            <span className="sr-only">Stock status</span>
+            <select value={status} onChange={(e) => setStatus(e.target.value)} className={`${inputClass} mt-0 min-h-11`}>
+              <option value="all">All stock levels</option>
+              <option value="attention">Needs attention ({lowCount})</option>
+              <option value="low">Low stock</option>
+              <option value="out">Out of stock</option>
+              <option value="ok">{multi ? "In stock everywhere" : "In stock"}</option>
+            </select>
+          </label>
+        </>
+      )}
     </div>
-    <div className="overflow-hidden rounded-panel border border-border bg-surface">
-      {filtered.length ? <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead className="border-b border-border bg-mist/60 text-xs font-semibold text-ink-muted"><tr><th className="px-4 py-3">Item</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">On hand</th><th className="px-4 py-3">Reorder at</th><th className="px-4 py-3">Status</th><th className="px-4 py-3"><span className="sr-only">Actions</span></th></tr></thead><tbody className="divide-y divide-border">{filtered.map((item) => { const state = stockStatus(item.stock, Number(item.low_stock_threshold)); const tone = state === "out" ? "text-danger bg-danger-soft" : state === "low" ? "text-warn bg-warn-soft" : "text-accent bg-accent-soft"; return <tr key={item.id} className="hover:bg-mist/40"><td className="px-4 py-3"><Link className="font-semibold text-ink hover:text-accent" href={`/inventory/${item.id}`}>{item.name}</Link><p className="text-xs text-ink-muted">{item.sku || "No SKU"}</p></td><td className="px-4 py-3 text-ink-muted">{ITEM_TYPE_LABELS[item.item_type]}</td><td className="px-4 py-3 tabular font-medium">{formatDualQty(item.stock, item.base_unit, item.purchase_unit, Number(item.conversion_factor))}</td><td className="px-4 py-3 tabular text-ink-muted">{formatDualQty(Number(item.low_stock_threshold), item.base_unit, item.purchase_unit, Number(item.conversion_factor))}</td><td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{state === "out" ? "Out" : state === "low" ? "Low" : "In stock"}</span></td><td className="px-4 py-3 text-right">{isOwner && <button type="button" onClick={() => open(item)} className="min-h-9 rounded-control px-2.5 font-medium text-accent hover:bg-accent-soft">Edit</button>}</td></tr>; })}</tbody></table></div> : <div className="px-5 py-12 text-center"><p className="font-semibold">{items.length ? "No matching items" : "Your inventory is empty"}</p><p className="mt-1 text-sm text-ink-muted">{items.length ? "Try another search or stock filter." : "Add your first item to start tracking stock."}</p>{!items.length && isOwner && <button className={`${buttonClass} mt-4`} onClick={() => open()}><Plus size={16}/> Add item</button>}</div>}
+    <div className="overflow-hidden rounded-[12px] border border-border bg-surface">
+      {filtered.length ? (
+        <>
+          <div className="hidden grid-cols-[2fr_1fr_1fr_2fr_48px] gap-3 bg-mist px-4 py-3 text-right text-xs font-medium text-ink-muted md:grid">
+            <span className="text-left">Item</span>
+            <span>{multi ? "Total on hand" : "On hand"}</span>
+            <span>Reorder at</span>
+            <span className="text-left">{multi ? "Location alerts" : "Status"}</span>
+          </div>
+          <ul className="divide-y divide-border">
+            {filtered.map(({ item, total, alerts }) => (
+              <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 md:grid-cols-[2fr_1fr_1fr_2fr_48px]">
+                <Link className="min-h-11 min-w-0 break-words font-semibold hover:text-accent" href={`/inventory/${item.id}`}>
+                  {item.name}
+                  <span className="block text-xs font-medium text-ink-muted">{[item.sku, ITEM_TYPE_LABELS[item.item_type]].filter(Boolean).join(" / ")}</span>
+                </Link>
+                <span className="tabular break-words text-right font-semibold">
+                  {locations.length ? formatDualQty(total, item.base_unit, item.purchase_unit, item.conversion_factor) : "—"}
+                </span>
+                <span className="tabular text-xs font-medium text-ink-muted md:text-right md:text-sm">
+                  <span className="md:sr-only">Reorder at </span>
+                  {formatQty(item.low_stock_threshold, item.base_unit, 4)}
+                </span>
+                <div className="col-span-2 row-start-3 min-w-0 space-y-1 break-words text-[13px] font-medium md:col-auto md:row-auto">
+                  {!locations.length ? "No location" : !alerts.length ? (
+                    <span className="text-accent">{multi ? "In stock everywhere" : "In stock"}</span>
+                  ) : alerts.map(({ place, state, qty }) => (
+                    <p key={place.id} className={state === "out" ? "text-danger" : "text-warn"}>
+                      {state === "out" ? "Out of stock" : "Low stock"}
+                      {multi && <span className="tabular"> at {place.name} ({formatQty(qty, item.base_unit, 4)})</span>}
+                    </p>
+                  ))}
+                </div>
+                {isOwner && (
+                  <button type="button" onClick={() => open(item)}
+                    className="col-start-2 row-start-2 min-h-11 min-w-11 justify-self-end rounded-[6px] font-medium text-accent hover:bg-accent-soft md:col-auto md:row-auto">
+                    Edit<span className="sr-only"> {item.name}</span>
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <div className="px-5 py-12 text-center">
+          <p className="font-semibold">{items.length ? "No matching items" : "Your inventory is empty"}</p>
+          <p className="mt-1 text-ink-muted">{items.length ? "Try another search or stock filter."
+            : isOwner ? "Add your first item to start tracking stock." : "Ask the owner to add an item."}</p>
+        </div>
+      )}
     </div>
     {showForm && <ItemDialog item={editing} categories={categories} fields={fields} onClose={() => setShowForm(false)} />}
-    {locations.length === 0 && <p className="text-sm text-warn">Add a location in Settings before recording stock.</p>}
+    {!locations.length && <p className="text-warn">{isOwner ? "Add a location before recording stock." : "Ask the owner to assign you a location."}</p>}
   </section>;
 }
 
@@ -77,10 +182,83 @@ export function EditItemButton({ item, categories, fields }: { item: Item; categ
   return <>{<button type="button" className="min-h-10 rounded-control border border-border bg-surface px-3.5 text-sm font-semibold hover:bg-mist" onClick={() => setOpen(true)}>Edit item</button>}{open && <ItemDialog item={item} categories={categories} fields={fields} onClose={() => setOpen(false)} />}</>;
 }
 
-export function StockInForm({ item, locations }: { item: Item; locations: Location[] }) {
-  const [pending, startTransition] = useTransition(); const [message, setMessage] = useState(""); const [error, setError] = useState("");
-  function submit(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); const form = event.currentTarget; const data = new FormData(form); setError(""); setMessage(""); startTransition(async () => { const result = await recordStockIn({ item_id: item.id, location_id: data.get("location_id"), quantity: data.get("quantity"), unit_mode: data.get("unit_mode"), batch_code: data.get("batch_code"), expires_at: data.get("expires_at"), note: data.get("note") }); if (result.error) setError(result.error); else { setMessage("Stock recorded."); form.reset(); } }); }
-  return <form onSubmit={submit} className="space-y-3 rounded-panel border border-border bg-surface p-4"><h2 className="font-semibold">Stock in</h2>{locations.length === 0 ? <p className="text-sm text-ink-muted">No available locations.</p> : <><label className={labelClass}>Location<select name="location_id" required className={inputClass}>{locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label><div className="grid grid-cols-2 gap-3"><label className={labelClass}>Quantity<input name="quantity" type="number" min="0.0001" step="any" required className={inputClass}/></label><label className={labelClass}>Unit<select name="unit_mode" className={inputClass}><option value="base">{item.base_unit}</option>{item.purchase_unit && <option value="purchase">{item.purchase_unit}</option>}</select></label></div><div className="grid grid-cols-2 gap-3"><label className={labelClass}>Batch code<input name="batch_code" className={inputClass}/></label><label className={labelClass}>Expiry date<input name="expires_at" type="date" className={inputClass}/></label></div><label className={labelClass}>Note<textarea name="note" rows={2} className={inputClass}/></label><button disabled={pending} className={`${buttonClass} w-full`}>{pending ? "Recording…" : "Record stock in"}</button>{message && <p role="status" className="text-sm text-accent">{message}</p>}{error && <p role="alert" className="text-sm text-danger">{error}</p>}</>}</form>;
+export function StockInForm({ item, locations, expiration }: {
+  item: Item;
+  locations: Pick<Location, "id" | "name">[];
+  expiration: boolean;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setError("");
+    setMessage("");
+    startTransition(async () => {
+      const result = await recordStockIn({
+        item_id: item.id,
+        location_id: data.get("location_id"),
+        quantity: data.get("quantity"),
+        unit_mode: data.get("unit_mode"),
+        batch_code: data.get("batch_code") ?? undefined,
+        expires_at: data.get("expires_at") ?? undefined,
+        note: data.get("note"),
+      });
+      if (result.error) setError(result.error);
+      else {
+        setMessage("Stock recorded.");
+        form.reset();
+      }
+    });
+  }
+
+  const field = `${inputClass} min-h-11 min-w-0 rounded-[6px]`;
+  return (
+    <form onSubmit={submit} className="space-y-3 rounded-[12px] border border-border bg-surface p-4">
+      <h2 className="text-base font-semibold">Stock in</h2>
+      {!locations.length ? <p className="text-ink-muted">No available locations.</p> : (
+        <>
+          <label className={labelClass}>Location
+            <select name="location_id" required className={field}>
+              {locations.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
+            </select>
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className={labelClass}>Quantity
+              <input name="quantity" type="number" inputMode="decimal" min="0.0001" step="any" required className={field} />
+            </label>
+            <label className={labelClass}>Unit
+              <select name="unit_mode" className={field}>
+                <option value="base">{item.base_unit}</option>
+                {item.purchase_unit && <option value="purchase">{item.purchase_unit}</option>}
+              </select>
+            </label>
+          </div>
+          {expiration && (
+            <>
+              <label className={labelClass}>Batch code (optional)
+                <input name="batch_code" maxLength={100} className={field} />
+              </label>
+              <label className={labelClass}>Expiration date (optional)
+                <input name="expires_at" type="date" className={`${field} tabular`} />
+              </label>
+            </>
+          )}
+          <label className={labelClass}>Note
+            <textarea name="note" rows={2} maxLength={500} className={field} />
+          </label>
+          <button disabled={pending} className={`${buttonClass} min-h-11 w-full rounded-[6px]`}>
+            {pending ? "Recording…" : "Record stock in"}
+          </button>
+          {message && <p role="status" className="text-accent">{message}</p>}
+          {error && <p role="alert" className="text-danger">{error}</p>}
+        </>
+      )}
+    </form>
+  );
 }
 
 export function ItemDetailHeader({ item, category, isOwner, price }: { item: Item; category: string | null; isOwner: boolean; price: PriceRow }) {

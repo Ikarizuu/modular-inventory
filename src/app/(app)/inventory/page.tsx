@@ -1,20 +1,36 @@
 import { InventoryWorkspace } from "@/components/inventory/inventory-workspace";
 import { requireActiveUser } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
+import { getBusinessSettings } from "@/modules/guards";
+import { loadRows } from "@/lib/inventory/batch-stock";
+import type { Item, StockOnHand } from "@/types/database";
 
 export default async function InventoryPage() {
-  const context = await requireActiveUser();
+  const [context, settings] = await Promise.all([requireActiveUser(), getBusinessSettings()]);
   const supabase = await createClient();
   const [itemsResult, stockResult, categoriesResult, locationsResult, fieldsResult] = await Promise.all([
-    supabase.from("items").select("*").eq("is_active", true).order("name"),
-    supabase.from("stock_on_hand").select("item_id, qty_base"),
+    loadRows<Item>((start, end) => supabase.from("items").select("*").eq("is_active", true)
+      .order("name").order("id").range(start, end).returns<Item[]>()),
+    loadRows<Pick<StockOnHand, "item_id" | "location_id" | "qty_base">>((start, end) =>
+      supabase.from("stock_on_hand").select("item_id, location_id, qty_base")
+        .order("item_id").order("location_id").range(start, end)),
     supabase.from("categories").select("id, name").eq("is_active", true).order("sort_order").order("name"),
     supabase.from("locations").select("*").eq("is_active", true).order("sort_order").order("name"),
     supabase.from("custom_field_definitions").select("*").eq("is_active", true).eq("entity_type", "item").order("sort_order"),
   ]);
-  const stock = new Map<string, number>();
-  for (const row of stockResult.data ?? []) stock.set(row.item_id, (stock.get(row.item_id) ?? 0) + Number(row.qty_base));
-  const items = (itemsResult.data ?? []).map((item) => ({ ...item, stock: stock.get(item.id) ?? 0 }));
+  if (!itemsResult || !stockResult || locationsResult.error) {
+    return <p role="alert" className="text-danger">Could not load inventory balances. Refresh to try again.</p>;
+  }
   const locations = (locationsResult.data ?? []).filter((location) => context.isOwner || context.locationIds.includes(location.id));
-  return <InventoryWorkspace items={items} categories={categoriesResult.data ?? []} locations={locations} fields={fieldsResult.data ?? []} isOwner={context.isOwner} />;
+  const permitted = new Set(locations.map((location) => location.id));
+  const byItem = new Map<string, Record<string, number>>();
+  for (const row of stockResult) {
+    if (!permitted.has(row.location_id)) continue;
+    const stock = byItem.get(row.item_id) ?? {};
+    stock[row.location_id] = Number(row.qty_base);
+    byItem.set(row.item_id, stock);
+  }
+  const items = itemsResult.map((item) => ({ ...item, byLocation: byItem.get(item.id) ?? {} }));
+  return <InventoryWorkspace items={items} categories={categoriesResult.data ?? []} locations={locations}
+    fields={fieldsResult.data ?? []} isOwner={context.isOwner} expiration={!!settings?.modules.expiration} />;
 }

@@ -166,3 +166,14 @@ export interface StockOnHand {
   qty_base: number;
   last_movement_at: string;
 }
+
+export interface StockCount {
+  id: string;
+  location_id: string;
+  count_type: "opening" | "closing";
+  actor_name: string;
+  counted_lines: number;
+  adjusted_lines: number;
+  note: string | null;
+  created_at: string;
+}

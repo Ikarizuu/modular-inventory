@@ -6,6 +6,7 @@ import { writeAuditLog } from "@/lib/auth/audit";
 import { requireActiveUser, requireOwner } from "@/lib/auth/roles";
 import { toBaseUnit } from "@/lib/inventory/units";
 import { createClient } from "@/lib/supabase/server";
+import { getBusinessSettings } from "@/modules/guards";
 
 const itemSchema = z.object({
   id: z.string().uuid().optional(),
@@ -64,6 +65,8 @@ export async function saveItem(input: unknown) {
   revalidatePath("/inventory");
   revalidatePath("/inventory/transfers");
   revalidatePath("/inventory/waste");
+  revalidatePath("/inventory/expiring");
+  revalidatePath("/inventory/counts");
   revalidatePath(`/inventory/${itemResult.data.id}`);
   return { id: itemResult.data.id };
 }
@@ -74,7 +77,7 @@ const stockInSchema = z.object({
   quantity: z.coerce.number().positive(),
   unit_mode: z.enum(["base", "purchase"]),
   batch_code: z.string().trim().max(100).optional(),
-  expires_at: z.string().optional(),
+  expires_at: z.string().date("Enter a valid expiration date.").or(z.literal("")).optional(),
   note: z.string().trim().max(500).optional(),
 });
 
@@ -84,6 +87,9 @@ export async function recordStockIn(input: unknown) {
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the stock details." };
   const values = parsed.data;
   if (!context.isOwner && !context.locationIds.includes(values.location_id)) return { error: "You do not have access to this location." };
+  if ((values.batch_code || values.expires_at) && !(await getBusinessSettings())?.modules.expiration) {
+    return { error: "Batch tracking is turned off. Refresh the item before recording stock." };
+  }
   const supabase = await createClient();
   const { data: item, error: itemError } = await supabase
     .from("items")
@@ -124,6 +130,8 @@ export async function recordStockIn(input: unknown) {
   revalidatePath("/inventory");
   revalidatePath("/inventory/transfers");
   revalidatePath("/inventory/waste");
+  revalidatePath("/inventory/expiring");
+  revalidatePath("/inventory/counts");
   revalidatePath(`/inventory/${item.id}`);
   return { ok: true };
 }
