@@ -218,3 +218,27 @@ export interface RecordEodSaleArgs {
   p_payment_method?: SalePaymentMethod | null;
   p_note?: string | null;
 }
+
+export interface ExpenseCategory {
+  id: string;
+  name: string;
+  group_name: string;
+}
+
+export interface Expense {
+  id: string;
+  category_id: string;
+  location_id: string | null;
+  amount: number;
+  expense_date: string;
+  due_date: string | null;
+  is_paid: boolean;
+  recurrence: "weekly" | "monthly" | "yearly" | null;
+  is_recurring: boolean;
+  previous_expense_id: string | null;
+  note: string | null;
+  is_void: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}

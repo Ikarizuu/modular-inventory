@@ -66,7 +66,7 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
   {
     key: "expenses",
     label: "Expenses and utilities",
-    description: "Track electricity, water, gas, fuel, rent, wages, and calculate net profit.",
+    description: "Track bills, utilities and other operating expenses by location or across the business.",
     ownerOnly: true,
     phase: 3,
   },
@@ -88,8 +88,7 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
 
 // Keep setup preferences for upcoming modules without linking to empty routes.
 export function isAvailable(key: ModuleKey): boolean {
-  return key === "recipes" || key === "prep_batches" || key === "cost_margin" || key === "eod_sales_log" ||
-    MODULE_DEFINITIONS.some((mod) => mod.key === key && mod.phase <= 2);
+  return MODULE_DEFINITIONS.some((mod) => mod.key === key && mod.phase <= 3);
 }
 
 export interface TemplateDefinition {
