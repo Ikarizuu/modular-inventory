@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { SettingsBack } from "@/components/settings/settings-back";
 import { SheetPicker } from "@/components/sync/sheet-picker";
+import { ItemSync } from "@/components/sync/item-sync";
 import { requireOwner } from "@/lib/auth/roles";
 import { sheetsConfig } from "@/lib/sheets/client";
 import { getSheetLink, readStage } from "@/lib/sheets/connection";
@@ -50,7 +51,9 @@ export default async function SheetsPage({ searchParams }: { searchParams: Promi
                 {link.spreadsheet_title} ↗
               </a>
               <p className="tabular text-ink-muted">Linked {formatTimestamp(link.connected_at, settings.timezone)}</p>
+              {link.last_synced_at && <p className="tabular text-ink-muted">Last update {formatTimestamp(link.last_synced_at, settings.timezone)}</p>}
             </div>
+            {config && <ItemSync version={link.version} key={link.version} />}
             {status === "changed" && <p role="alert" className="text-danger">Could not confirm the change. Refresh before trying again.</p>}
             <details className="border-t border-border">
               <summary className="min-h-11 cursor-pointer pt-3 font-medium">Disconnect or change spreadsheet</summary>

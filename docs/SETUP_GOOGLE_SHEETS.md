@@ -12,7 +12,7 @@ An owner can connect one existing Google spreadsheet per business. Linking check
 
 ## Configure the app
 
-Apply `supabase/migrations/20261230174034_google_sheets_connection.sql` after the Phase 3 migrations. It adds the connection record, an owner-only metadata policy and a service-only link operation with audit logging.
+Apply `supabase/migrations/20261230174034_google_sheets_connection.sql` after the Phase 3 migrations, then `supabase/migrations/20261230175032_sheets_item_sync.sql`. The second migration adds the last successful item snapshot, concurrency checks and owner-only sync events.
 
 Set these variables in `.env.local` or your deployment settings. Keep real values out of `.env.example` and Git.
 
@@ -36,6 +36,26 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 Use the same encryption key across deployments sharing the database. Keep a secure backup. Disconnect before replacing it. If the key has already been lost, remove the grant in [Google account connections](https://myaccount.google.com/connections), clear the local link and reconnect.
 
 Restart the development server or redeploy after changing environment variables.
+
+## Publish and review inventory tabs
+
+Check the file's sharing settings before publishing. Spreadsheet viewers can see unit costs, supplier details, transaction notes and record IDs, even if their inventory app account is restricted. Use a dedicated spreadsheet with trusted collaborators.
+
+After linking, select **Review inventory tabs** in **Settings → Google Sheets**. Check the counts, then select **Create and fill tabs**. If the file already contains a tab with one of the reserved names, rename that tab first. The app leaves unrelated tabs alone.
+
+| Tab | Direction | Contents |
+| --- | --- | --- |
+| Items | Both ways | Existing item names, categories, units, conversion factors, manual unit costs, low-stock thresholds, suppliers, active status and active custom fields |
+| Stock on hand | App to Sheets | Current balances by item and location with movement history |
+| Transaction ledger | App to Sheets | All recorded movements, including sales deductions, counts, transfers, waste and prep |
+
+Use plain values in **Items**. Enter dates as plain text in `YYYY-MM-DD` format, booleans as `TRUE` or `FALSE`, and category names as they appear in Settings. Leave unknown costs blank. A zero cost means the cost is known. Change recipe costs in the app. Avoid changing a base unit after stock movements exist.
+
+Create new items in Inventory. To archive an item, clear its remaining stock through the app and set Active to `FALSE`. Keep the header, hidden ID column and protections intact. Sort entire rows including IDs. Keep formulas, extra columns and personal reports on separate tabs. Google file owners and the connecting account may still be able to edit protected areas. The app never imports changes from the two reports.
+
+Select **Review inventory tabs** again to compare changes with the last successful update. **Apply changes** imports the reviewed fields and publishes refreshed reports. If both sides changed the same field differently, review the app and sheet values, restore the app value in Sheets, then review again. To keep a different value, make the same edit in Inventory. Avoid editing during an update.
+
+If an update is interrupted, check Inventory and the owner audit log before retrying. The app saves reviewed item edits in a database transaction before sending the [Google Sheets batch](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate). A failed export can leave those item edits saved. An interrupted update lock expires after three minutes. Review again before applying. If a first publish created tabs without confirming the saved snapshot, preserve them under different names before retrying. Disconnecting or disabling the module leaves exported data in the file.
 
 ## Verify the connection
 

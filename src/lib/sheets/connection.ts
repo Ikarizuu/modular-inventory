@@ -16,7 +16,7 @@ export async function sheetsOwner() {
 
 export async function getSheetLink() {
   const client = await createClient();
-  return client.from("sync_configs").select("version, spreadsheet_id, spreadsheet_title, connected_at")
+  return client.from("sync_configs").select("version, spreadsheet_id, spreadsheet_title, connected_at, last_synced_at")
     .eq("id", 1).maybeSingle<SheetLink>();
 }
 

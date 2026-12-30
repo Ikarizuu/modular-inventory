@@ -73,7 +73,7 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
   {
     key: "sheets_sync",
     label: "Google Sheets two-way sync",
-    description: "Connect a Google account and link a spreadsheet from Settings.",
+    description: "Review item edits in Google Sheets and publish read-only stock and ledger reports.",
     ownerOnly: true,
     phase: 4,
   },

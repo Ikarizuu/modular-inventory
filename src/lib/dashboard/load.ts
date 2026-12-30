@@ -4,7 +4,7 @@ import type { BatchBalance } from "@/lib/inventory/movements";
 import { loadRecipes } from "@/lib/inventory/recipes";
 import { getSheetLink } from "@/lib/sheets/connection";
 import { createClient } from "@/lib/supabase/server";
-import { businessDate } from "@/lib/utils/dates";
+import { businessDate, formatTimestamp } from "@/lib/utils/dates";
 import type { AuditLog, BusinessSettings, Expense, Item, Location, Sale, SaleItem, StockOnHand, StockTransaction } from "@/types/database";
 import { shiftDay, type Period } from "./period";
 
@@ -79,6 +79,8 @@ export async function loadDashboard(period: Period, settings: BusinessSettings) 
     .filter(({ date }) => date >= previous && date <= end);
 
   const sheetStatus = sheets?.error ? "Connection unavailable" : sheets?.data
-    ? "Linked to " + sheets.data.spreadsheet_title : "No spreadsheet linked";
+    ? "Linked to " + sheets.data.spreadsheet_title + (sheets.data.last_synced_at
+      ? " · Last update " + formatTimestamp(sheets.data.last_synced_at, timezone) : " · No updates yet")
+    : "No spreadsheet linked";
   return { locations, receipts, lines, waste, expenses, due, catalog, stock, expiring, pricing, recipes, activity: activity.data, sheetStatus };
 }
