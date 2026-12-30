@@ -161,6 +161,7 @@ export function AppShell({
     item.href !== "/inventory/expiring" && item.href !== "/inventory/counts" && item.href !== "/inventory/costing" &&
     !item.href.startsWith("/recipes") && item.href !== "/settings"
   ).slice(0, 5);
+  const showMobileLogLink = !mobileNavItems.some((item) => item.href === "/audit-logs");
 
   function isActive(href: string): boolean {
     if (href === "/recipes") return pathname === href;
@@ -258,9 +259,16 @@ export function AppShell({
               {userName} ({isOwner ? "Owner" : "Staff"})
             </p>
           </div>
+          {showMobileLogLink && (
+            <Link href="/audit-logs" aria-label="Audit log" aria-current={isActive("/audit-logs") ? "page" : undefined}
+              className="ml-auto grid size-11 shrink-0 place-items-center rounded-[6px] text-ink-muted hover:bg-mist aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent">
+              <ClipboardList size={20} strokeWidth={1.75} aria-hidden />
+            </Link>
+          )}
           {isOwner && (
             <Link href="/settings" aria-label="Settings" aria-current={isActive("/settings") ? "page" : undefined}
-              className="ml-auto mr-2 grid size-11 shrink-0 place-items-center rounded-[6px] text-ink-muted hover:bg-mist aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent">
+              className="mr-2 grid size-11 shrink-0 place-items-center rounded-[6px] text-ink-muted hover:bg-mist aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
+              style={{ marginLeft: showMobileLogLink ? 0 : "auto" }}>
               <Settings size={20} strokeWidth={1.75} aria-hidden />
             </Link>
           )}

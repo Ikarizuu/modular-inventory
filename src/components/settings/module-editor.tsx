@@ -27,7 +27,7 @@ export function ModuleEditor({ initial, version }: { initial: ModuleFlags; versi
 
   return (
     <div className="space-y-5">
-      {["Inventory and recipes", "Coming later"].map((title, index) => (
+      {["Available modules", "Coming later"].map((title, index) => (
         <fieldset key={title} disabled={pending} className="min-w-0">
           <legend className="mb-2 text-base font-semibold">{title}</legend>
           <p className="mb-3 text-ink-muted">

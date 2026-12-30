@@ -59,7 +59,7 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
   {
     key: "eod_sales_log",
     label: "End-of-day sales log",
-    description: "Enter daily sales totals at closing to deduct stock without running a register.",
+    description: "Record daily sales and deduct ingredients or items at each location.",
     ownerOnly: false,
     phase: 3,
   },
@@ -88,7 +88,7 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
 
 // Keep setup preferences for upcoming modules without linking to empty routes.
 export function isAvailable(key: ModuleKey): boolean {
-  return key === "recipes" || key === "prep_batches" || key === "cost_margin" ||
+  return key === "recipes" || key === "prep_batches" || key === "cost_margin" || key === "eod_sales_log" ||
     MODULE_DEFINITIONS.some((mod) => mod.key === key && mod.phase <= 2);
 }
 

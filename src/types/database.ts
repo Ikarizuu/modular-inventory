@@ -177,3 +177,44 @@ export interface StockCount {
   note: string | null;
   created_at: string;
 }
+
+// Financial ledger rows are owner-only. Staff receive just the receipt ID.
+export type SalePaymentMethod = "cash" | "card" | "qr" | "e_wallet" | "mixed" | "other";
+
+export interface Sale {
+  id: string;
+  source: "eod_log" | "pos";
+  location_id: string;
+  sold_at: string;
+  business_date: string;
+  currency_code: string;
+  payment_method: SalePaymentMethod | null;
+  total_amount: number;
+  total_cogs: number | null;
+  stock_posted_at: string | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface SaleItem {
+  sale_id: string;
+  item_id: string;
+  item_name: string;
+  base_unit: string;
+  qty_base: number;
+  unit_price: number;
+  line_amount: number;
+  recipe_version: string | null;
+  unit_cost_snapshot: number | null;
+  line_cogs: number | null;
+}
+
+export interface RecordEodSaleArgs {
+  p_request: string;
+  p_location: string;
+  p_sold_at: string;
+  p_lines: Pick<SaleItem, "item_id" | "base_unit" | "qty_base">[];
+  p_payment_method?: SalePaymentMethod | null;
+  p_note?: string | null;
+}
