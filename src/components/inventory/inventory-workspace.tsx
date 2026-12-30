@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { CalendarClock, ClipboardCheck, Plus, Search, X } from "lucide-react";
+import { BookOpen, CalendarClock, ClipboardCheck, CookingPot, Plus, Search, X } from "lucide-react";
 import { saveItem, recordStockIn } from "@/app/(app)/inventory/actions";
 import { formatDualQty, formatQty } from "@/lib/inventory/units";
 import { ITEM_TYPE_LABELS, stockStatus } from "@/lib/inventory/ledger";
@@ -16,7 +16,9 @@ const inputClass = "mt-1 min-h-11 w-full rounded-[6px] border border-border-stro
 const labelClass = "block text-[13px] font-medium text-ink";
 const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-[6px] bg-accent px-3.5 text-sm font-semibold text-accent-ink hover:bg-accent-strong disabled:cursor-wait disabled:opacity-60";
 
-export function InventoryWorkspace({ items, categories, locations, fields, isOwner, expiration, conversions }: {
+export function InventoryWorkspace({ items, categories, locations, fields, isOwner, expiration, conversions, recipes, prep }: {
+  recipes: boolean;
+  prep: boolean;
   items: InventoryRow[];
   categories: Category[];
   locations: Location[];
@@ -68,6 +70,16 @@ export function InventoryWorkspace({ items, categories, locations, fields, isOwn
         {expiration && (
           <Link href="/inventory/expiring" className="inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-border-strong bg-surface px-3 font-medium hover:bg-mist">
             <CalendarClock size={16} strokeWidth={1.75} aria-hidden /> Expiration
+          </Link>
+        )}
+        {isOwner && recipes && (
+          <Link href="/recipes" className="inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-border-strong bg-surface px-3 font-medium lg:hidden">
+            <BookOpen size={16} strokeWidth={1.75} aria-hidden /> Recipes
+          </Link>
+        )}
+        {prep && (
+          <Link href="/recipes/prep-batches" className="inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-border-strong bg-surface px-3 font-medium lg:hidden">
+            <CookingPot size={16} strokeWidth={1.75} aria-hidden /> Prep batches
           </Link>
         )}
         {isOwner && <button type="button" className={`${buttonClass} min-h-11`} onClick={() => open()}><Plus size={16} /> Add item</button>}

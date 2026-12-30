@@ -88,6 +88,9 @@ export async function saveItem(input: unknown) {
   const itemResult = values.id
     ? await supabase.from("items").update(itemData).eq("id", values.id).select("id").single()
     : await supabase.from("items").insert(itemData).select("id").single();
+  if (itemResult.error?.message === "item_used_in_recipe") {
+    return { error: "Remove this item from its recipes before changing the item type or base unit." };
+  }
   if (itemResult.error) return { error: itemResult.error.code === "23505" ? "That SKU is already in use." : itemResult.error.message };
   if (values.cost_per_base_unit !== undefined) {
     const { error } = await supabase.from("item_pricing").upsert({ item_id: itemResult.data.id, cost_per_base_unit: values.cost_per_base_unit });
@@ -108,6 +111,7 @@ export async function saveItem(input: unknown) {
   revalidatePath("/inventory/expiring");
   revalidatePath("/inventory/counts");
   revalidatePath(`/inventory/${itemResult.data.id}`);
+  revalidatePath("/recipes", "layout");
   return { id: itemResult.data.id };
 }
 
@@ -177,5 +181,6 @@ export async function recordStockIn(input: unknown) {
   revalidatePath("/inventory/expiring");
   revalidatePath("/inventory/counts");
   revalidatePath(`/inventory/${item.id}`);
+  revalidatePath("/recipes/prep-batches");
   return { ok: true };
 }

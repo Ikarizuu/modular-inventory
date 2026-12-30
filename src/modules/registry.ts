@@ -16,7 +16,7 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
   {
     key: "recipes",
     label: "Recipes and bill of materials",
-    description: "Link sold products to ingredient quantities for automatic stock deduction.",
+    description: "Set ingredients and yields for finished products and prep items.",
     ownerOnly: false,
     phase: 3,
   },
@@ -88,7 +88,8 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
 
 // Keep setup preferences for upcoming modules without linking to empty routes.
 export function isAvailable(key: ModuleKey): boolean {
-  return MODULE_DEFINITIONS.some((mod) => mod.key === key && mod.phase <= 2);
+  return key === "recipes" || key === "prep_batches" ||
+    MODULE_DEFINITIONS.some((mod) => mod.key === key && mod.phase <= 2);
 }
 
 export interface TemplateDefinition {

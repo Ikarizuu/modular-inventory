@@ -49,7 +49,7 @@ export async function saveStockCount(input: unknown) {
   }
 
   for (const path of ["/inventory", "/inventory/counts", "/inventory/expiring",
-    "/inventory/transfers", "/inventory/waste", "/audit-logs"]) {
+    "/inventory/transfers", "/inventory/waste", "/recipes/prep-batches", "/audit-logs"]) {
     revalidatePath(path);
   }
   for (const id of new Set(lines.map((line) => line.item_id))) {

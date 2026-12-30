@@ -33,5 +33,6 @@ export default async function InventoryPage() {
   const items = itemsResult.map((item) => ({ ...item, byLocation: byItem.get(item.id) ?? {} }));
   return <InventoryWorkspace items={items} categories={categoriesResult.data ?? []} locations={locations}
     fields={fieldsResult.data ?? []} isOwner={context.isOwner} conversions={settings.modules.unit_conversions}
-    expiration={settings.modules.expiration} />;
+    expiration={settings.modules.expiration} recipes={settings.modules.recipes}
+    prep={settings.modules.recipes && settings.modules.prep_batches} />;
 }

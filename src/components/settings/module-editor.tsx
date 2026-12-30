@@ -27,12 +27,12 @@ export function ModuleEditor({ initial, version }: { initial: ModuleFlags; versi
 
   return (
     <div className="space-y-5">
-      {["Inventory", "Coming later"].map((title, index) => (
+      {["Inventory and recipes", "Coming later"].map((title, index) => (
         <fieldset key={title} disabled={pending} className="min-w-0">
           <legend className="mb-2 text-base font-semibold">{title}</legend>
-          {!!index && (
-            <p className="mb-3 text-ink-muted">Save preferences for upcoming features. Prep batches require recipes.</p>
-          )}
+          <p className="mb-3 text-ink-muted">
+            {index ? "Save preferences for upcoming features." : "Prep batches require recipes. Turning off recipes also turns off prep batches."}
+          </p>
           <div className="divide-y divide-border rounded-[12px] border border-border bg-surface">
             {MODULE_DEFINITIONS.filter((mod) => isAvailable(mod.key) === (index === 0)).map((mod) => (
               <label key={mod.key} className="flex cursor-pointer items-center gap-4 p-4">

@@ -190,8 +190,8 @@ Core tables (protected with Row-Level Security):
    - **2.5 — Counts and alerts.** Record opening and closing counts by location and batch at `/inventory/counts`. Blank rows are skipped and zero is an explicit count. Review differences before saving. Each measured row is audited, and only discrepancies post stock adjustments. Inventory flags low and out-of-stock items per location using the item's threshold. Apply `20261230122532_inventory_counts.sql` after the transfers and waste migration.
    - **2.6 — Owner settings.** At `/settings`, owners can edit, archive and restore locations, categories and item fields, and switch modules after setup. Keep at least one active location and move remaining stock before archiving. Archived fields retain existing item values. Future module preferences are saved until those features are available. Apply `20261230123407_owner_settings.sql` after the counts migration for archive safeguards and owner-only audit records.
 3. **Phase 3 — Recipes, Sales Log, Expenses & Owner Dashboard**
-   - Recipe builder & prep batches with automatic ingredient deduction
-   - Cost per serving & margin calculator
+   - **3.1 — Recipe builder and prep batches.** Owners define a yield and ingredient quantities in base units at `/recipes`. Finished products can use prepared stock. Prep recipes use raw ingredients and supplies. At `/recipes/prep-batches`, owners and assigned staff record whole batches at one location. Each submission uses unexpired lots in earliest-expiry order, deducts inputs and adds output in one transaction. Product deductions on sale belong to the sales log. Apply `20261230124449_recipes_and_prep_batches.sql` after the owner settings migration.
+   - **3.2 — Cost per serving and margin calculator.**
    - Unified End-of-Day Sales Log
    - Toggleable Expenses & Utilities module (with default + custom categories, recurring status)
    - Informative Owner Profit & Sales Dashboard (KPIs, trends, location compare, utilities breakdown, item performance, stock health)

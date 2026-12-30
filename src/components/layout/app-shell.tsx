@@ -10,6 +10,7 @@ import {
   CalendarClock,
   ClipboardCheck,
   ClipboardList,
+  CookingPot,
   LayoutDashboard,
   LogOut,
   Receipt,
@@ -103,6 +104,13 @@ export function AppShell({
       show: isOwner && modules.recipes && isAvailable("recipes"),
     },
     {
+      href: "/recipes/prep-batches",
+      label: "Prep batches",
+      shortLabel: "Prep",
+      icon: CookingPot,
+      show: modules.recipes && modules.prep_batches && isAvailable("prep_batches"),
+    },
+    {
       href: "/sales/eod-log",
       label: "Sales log",
       shortLabel: "Sales",
@@ -140,12 +148,14 @@ export function AppShell({
   ].filter((item) => item.show);
 
   // Mobile sticky bottom bar caps at 5 thumb-reachable primary destinations.
-  // Counts and expiration are also linked from Inventory.
+  // Counts, expiration and recipes are linked from Inventory on mobile.
   const mobileNavItems = navItems.filter((item) =>
-    item.href !== "/inventory/expiring" && item.href !== "/inventory/counts" && item.href !== "/settings"
+    item.href !== "/inventory/expiring" && item.href !== "/inventory/counts" &&
+    !item.href.startsWith("/recipes") && item.href !== "/settings"
   ).slice(0, 5);
 
   function isActive(href: string): boolean {
+    if (href === "/recipes") return pathname === href;
     if (href === "/inventory") {
       return (
         pathname === "/inventory" ||
@@ -268,7 +278,8 @@ export function AppShell({
           {mobileNavItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href) ||
-              (item.href === "/inventory" && ["/inventory/expiring", "/inventory/counts"].includes(pathname));
+              (item.href === "/inventory" && (pathname.startsWith("/recipes") ||
+                ["/inventory/expiring", "/inventory/counts"].includes(pathname)));
             return (
               <Link
                 key={item.href}
