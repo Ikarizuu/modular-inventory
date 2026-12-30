@@ -46,6 +46,7 @@ export async function saveRecipe(input: unknown) {
   });
   if (error) return { error: errorMessage(error.message, "Could not save the recipe. Refresh and try again.") };
   revalidatePath("/recipes");
+  revalidatePath("/inventory/costing");
   revalidatePath("/recipes/prep-batches");
   revalidatePath("/audit-logs");
   return { error: null };

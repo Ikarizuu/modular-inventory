@@ -131,7 +131,7 @@ export interface Item {
 
 export interface ItemPricing {
   item_id: string;
-  cost_per_base_unit: number;
+  cost_per_base_unit: number | null;
   last_purchase_price: number | null;
   selling_price: number | null;
   updated_at: string;

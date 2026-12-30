@@ -33,7 +33,7 @@ export default async function RecipesPage() {
           </Link>
         )}
       </header>
-      {items && recipes ? <RecipeBook items={items} recipes={recipes} /> : (
+      {items && recipes ? <RecipeBook items={items} recipes={recipes} costing={settings.modules.cost_margin} /> : (
         <p role="alert" className="text-danger">Could not load recipes. Refresh to try again.</p>
       )}
     </section>

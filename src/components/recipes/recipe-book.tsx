@@ -137,7 +137,7 @@ function RecipeEditor({ items, outputs, recipe, close }: {
   );
 }
 
-export function RecipeBook({ items, recipes }: { items: RecipeItem[]; recipes: Recipe[] }) {
+export function RecipeBook({ items, recipes, costing }: { items: RecipeItem[]; recipes: Recipe[]; costing: boolean }) {
   const [editing, setEditing] = useState<Recipe | "new" | null>(null);
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
@@ -181,6 +181,9 @@ export function RecipeBook({ items, recipes }: { items: RecipeItem[]; recipes: R
                   </div>
                   <button className={button + " text-accent"} onClick={() => setEditing(recipe)}>Edit<span className="sr-only"> {item.name}</span></button>
                 </div>
+                {costing && <Link href={`/inventory/costing?item=${item.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline">
+                  Cost and margin<span className="sr-only"> for {item.name}</span>
+                </Link>}
                 <details className="mt-1">
                   <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{recipe.recipe_items.length} ingredient{recipe.recipe_items.length !== 1 && "s"}</summary>
                   <ul className="divide-y divide-border">

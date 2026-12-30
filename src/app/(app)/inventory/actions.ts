@@ -21,7 +21,8 @@ const itemSchema = z.object({
   low_stock_threshold: z.coerce.number().min(0),
   supplier: z.string().trim().max(120).optional(),
   custom_fields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),
-  cost_per_base_unit: z.coerce.number().min(0).optional(),
+  cost_per_base_unit: z.coerce.number().min(0).lt(1e8)
+    .refine((value) => Number(value.toFixed(6)) === value, "Use up to six decimal places for cost.").optional(),
 });
 
 export async function saveItem(input: unknown) {
@@ -111,6 +112,7 @@ export async function saveItem(input: unknown) {
   revalidatePath("/inventory/expiring");
   revalidatePath("/inventory/counts");
   revalidatePath(`/inventory/${itemResult.data.id}`);
+  revalidatePath("/inventory/costing");
   revalidatePath("/recipes", "layout");
   return { id: itemResult.data.id };
 }
@@ -161,8 +163,8 @@ export async function recordStockIn(input: unknown) {
   if (error) return { error: error.message };
   if (context.isOwner) {
     const { data: pricing } = await supabase.from("item_pricing").select("cost_per_base_unit").eq("item_id", item.id).maybeSingle();
-    const cost = Number(pricing?.cost_per_base_unit ?? 0);
-    if (cost > 0) await supabase.from("stock_transaction_costs").insert({ tx_id: tx.id, unit_cost_snapshot: cost, total_cost_impact: cost * qtyBase });
+    const cost = pricing?.cost_per_base_unit;
+    if (cost != null) await supabase.from("stock_transaction_costs").insert({ tx_id: tx.id, unit_cost_snapshot: cost, total_cost_impact: cost * qtyBase });
   }
   await writeAuditLog({
     actorId: context.userId,

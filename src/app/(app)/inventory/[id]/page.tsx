@@ -43,7 +43,7 @@ export default async function InventoryItemPage({ params }: { params: Promise<{ 
   });
   const total = visibleStocks.reduce((sum, row) => sum + Number(row.qty_base), 0);
   return <section className="space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-4"><ItemDetailHeader item={item} category={categoriesResult.data?.name ?? null} isOwner={context.isOwner} price={priceResult.data ?? null} />{context.isOwner && <EditItemButton conversions={conversions} item={item} categories={editCategoriesResult.data ?? []} fields={fieldsResult.data ?? []} />}</div>
+    <div className="flex flex-wrap items-start justify-between gap-4"><ItemDetailHeader item={item} category={categoriesResult.data?.name ?? null} isOwner={context.isOwner} price={priceResult.data ?? null} currency={settings.currency_code} costing={settings.modules.cost_margin} />{context.isOwner && <EditItemButton conversions={conversions} item={item} categories={editCategoriesResult.data ?? []} fields={fieldsResult.data ?? []} />}</div>
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-5">
         <section className="rounded-panel border border-border bg-surface p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Stock on hand</h2><p className="mt-1 text-sm text-ink-muted">{formatDualQty(total, item.base_unit, purchaseUnit, Number(item.conversion_factor))} across available locations</p></div><div className="text-right"><p className="text-xs text-ink-muted">Low stock alert</p><p className="tabular font-semibold">{formatDualQty(Number(item.low_stock_threshold), item.base_unit, purchaseUnit, Number(item.conversion_factor))}</p></div></div>

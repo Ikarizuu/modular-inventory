@@ -34,5 +34,5 @@ export default async function InventoryPage() {
   return <InventoryWorkspace items={items} categories={categoriesResult.data ?? []} locations={locations}
     fields={fieldsResult.data ?? []} isOwner={context.isOwner} conversions={settings.modules.unit_conversions}
     expiration={settings.modules.expiration} recipes={settings.modules.recipes}
-    prep={settings.modules.recipes && settings.modules.prep_batches} />;
+    prep={settings.modules.recipes && settings.modules.prep_batches} costing={context.isOwner && settings.modules.cost_margin} />;
 }

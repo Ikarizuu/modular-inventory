@@ -2,21 +2,23 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { BookOpen, CalendarClock, ClipboardCheck, CookingPot, Plus, Search, X } from "lucide-react";
+import { BookOpen, Calculator, CalendarClock, ClipboardCheck, CookingPot, Plus, Search, X } from "lucide-react";
 import { saveItem, recordStockIn } from "@/app/(app)/inventory/actions";
 import { formatDualQty, formatQty } from "@/lib/inventory/units";
+import { formatCurrency } from "@/lib/utils/currency";
 import { ITEM_TYPE_LABELS, stockStatus } from "@/lib/inventory/ledger";
 import type { CustomFieldDefinition, Item, Location } from "@/types/database";
 
 type InventoryRow = Item & { byLocation: Record<string, number> };
 type Category = { id: string; name: string };
-type PriceRow = { cost_per_base_unit: number } | null;
+type PriceRow = { cost_per_base_unit: number | null } | null;
 
 const inputClass = "mt-1 min-h-11 w-full rounded-[6px] border border-border-strong bg-surface px-3 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-accent";
 const labelClass = "block text-[13px] font-medium text-ink";
 const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-[6px] bg-accent px-3.5 text-sm font-semibold text-accent-ink hover:bg-accent-strong disabled:cursor-wait disabled:opacity-60";
 
-export function InventoryWorkspace({ items, categories, locations, fields, isOwner, expiration, conversions, recipes, prep }: {
+export function InventoryWorkspace({ items, categories, locations, fields, isOwner, expiration, conversions, recipes, prep, costing }: {
+  costing: boolean;
   recipes: boolean;
   prep: boolean;
   items: InventoryRow[];
@@ -70,6 +72,11 @@ export function InventoryWorkspace({ items, categories, locations, fields, isOwn
         {expiration && (
           <Link href="/inventory/expiring" className="inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-border-strong bg-surface px-3 font-medium hover:bg-mist">
             <CalendarClock size={16} strokeWidth={1.75} aria-hidden /> Expiration
+          </Link>
+        )}
+        {isOwner && costing && (
+          <Link href="/inventory/costing" className="inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-border-strong bg-surface px-3 font-medium lg:hidden">
+            <Calculator size={16} strokeWidth={1.75} aria-hidden /> Cost and margin
           </Link>
         )}
         {isOwner && recipes && (
@@ -295,8 +302,8 @@ function ItemDialog({ item, categories, fields, conversions, onClose }: ItemEdit
           </fieldset>
         )}
         <label className={labelClass}>Cost per {baseUnit}
-          <input type="number" name="cost" min="0" step="any" className={inputClass} placeholder="Optional" />
-          <span className="mt-1 block text-xs font-normal text-ink-muted">Owner only. Used for stock cost records.</span>
+          <input type="number" name="cost" min="0" max="99999999.999999" step="0.000001" className={inputClass} placeholder="Optional" />
+          <span className="mt-1 block text-xs font-normal text-ink-muted">Manual stock cost. Leave blank to keep the current value.</span>
         </label>
         {error && <p role="alert" className="rounded-[6px] bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
         <div className="flex justify-end gap-2 border-t border-border pt-4">
@@ -396,6 +403,34 @@ export function StockInForm({ item, locations, expiration, conversions }: {
   );
 }
 
-export function ItemDetailHeader({ item, category, isOwner, price }: { item: Item; category: string | null; isOwner: boolean; price: PriceRow }) {
-  return <header className="flex flex-wrap items-start justify-between gap-4"><div><Link href="/inventory" className="text-sm font-medium text-accent hover:underline">← Inventory</Link><h1 className="mt-2 text-2xl font-semibold tracking-tight">{item.name}</h1><p className="mt-1 text-sm text-ink-muted">{category || ITEM_TYPE_LABELS[item.item_type]}{item.sku ? ` · ${item.sku}` : ""}{item.supplier ? ` · ${item.supplier}` : ""}</p></div>{isOwner && price && <div className="rounded-panel border border-border bg-surface px-4 py-3"><p className="text-xs text-ink-muted">Cost / {item.base_unit}</p><p className="tabular font-semibold">{Number(price.cost_per_base_unit).toFixed(2)}</p></div>}</header>;
+export function ItemDetailHeader({ item, category, isOwner, price, currency, costing }: {
+  item: Item;
+  category: string | null;
+  isOwner: boolean;
+  price: PriceRow;
+  currency: string;
+  costing: boolean;
+}) {
+  return (
+    <header className="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <Link href="/inventory" className="text-sm font-medium text-accent hover:underline">← Inventory</Link>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">{item.name}</h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          {category || ITEM_TYPE_LABELS[item.item_type]}{item.sku && " · " + item.sku}{item.supplier && " · " + item.supplier}
+        </p>
+      </div>
+      {isOwner && price?.cost_per_base_unit != null && (
+        <div className="rounded-[12px] border border-border bg-surface px-4 py-3">
+          <p className="text-xs font-medium text-ink-muted">Manual cost per {item.base_unit}</p>
+          <p className="tabular text-right font-semibold">{formatCurrency(price.cost_per_base_unit, currency, 6)}</p>
+        </div>
+      )}
+      {isOwner && costing && (
+        <Link href={`/inventory/costing?item=${item.id}`} className="inline-flex min-h-11 items-center font-medium text-accent hover:underline">
+          Cost and margin
+        </Link>
+      )}
+    </header>
+  );
 }

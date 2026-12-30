@@ -7,6 +7,7 @@ import {
   ArrowLeftRight,
   BookOpen,
   Boxes,
+  Calculator,
   CalendarClock,
   ClipboardCheck,
   ClipboardList,
@@ -111,6 +112,13 @@ export function AppShell({
       show: modules.recipes && modules.prep_batches && isAvailable("prep_batches"),
     },
     {
+      href: "/inventory/costing",
+      label: "Cost and margin",
+      shortLabel: "Costs",
+      icon: Calculator,
+      show: isOwner && modules.cost_margin && isAvailable("cost_margin"),
+    },
+    {
       href: "/sales/eod-log",
       label: "Sales log",
       shortLabel: "Sales",
@@ -148,9 +156,9 @@ export function AppShell({
   ].filter((item) => item.show);
 
   // Mobile sticky bottom bar caps at 5 thumb-reachable primary destinations.
-  // Counts, expiration and recipes are linked from Inventory on mobile.
+  // Counts, expiration, recipes and pricing are linked from Inventory on mobile.
   const mobileNavItems = navItems.filter((item) =>
-    item.href !== "/inventory/expiring" && item.href !== "/inventory/counts" &&
+    item.href !== "/inventory/expiring" && item.href !== "/inventory/counts" && item.href !== "/inventory/costing" &&
     !item.href.startsWith("/recipes") && item.href !== "/settings"
   ).slice(0, 5);
 
@@ -163,6 +171,7 @@ export function AppShell({
           !pathname.startsWith("/inventory/transfers") &&
           !pathname.startsWith("/inventory/expiring") &&
           !pathname.startsWith("/inventory/counts") &&
+          !pathname.startsWith("/inventory/costing") &&
           !pathname.startsWith("/inventory/waste"))
       );
     }
@@ -279,7 +288,7 @@ export function AppShell({
             const Icon = item.icon;
             const active = isActive(item.href) ||
               (item.href === "/inventory" && (pathname.startsWith("/recipes") ||
-                ["/inventory/expiring", "/inventory/counts"].includes(pathname)));
+                ["/inventory/expiring", "/inventory/counts", "/inventory/costing"].includes(pathname)));
             return (
               <Link
                 key={item.href}

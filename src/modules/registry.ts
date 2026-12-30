@@ -88,7 +88,7 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
 
 // Keep setup preferences for upcoming modules without linking to empty routes.
 export function isAvailable(key: ModuleKey): boolean {
-  return key === "recipes" || key === "prep_batches" ||
+  return key === "recipes" || key === "prep_batches" || key === "cost_margin" ||
     MODULE_DEFINITIONS.some((mod) => mod.key === key && mod.phase <= 2);
 }
 
