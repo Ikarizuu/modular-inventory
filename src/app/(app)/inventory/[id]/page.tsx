@@ -1,0 +1,41 @@
+import { notFound } from "next/navigation";
+import { EditItemButton, ItemDetailHeader, StockInForm } from "@/components/inventory/inventory-workspace";
+import { requireActiveUser } from "@/lib/auth/roles";
+import { formatDualQty } from "@/lib/inventory/units";
+import { TX_TYPE_LABELS } from "@/lib/inventory/ledger";
+import { createClient } from "@/lib/supabase/server";
+import type { StockTransaction } from "@/types/database";
+
+export default async function InventoryItemPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const context = await requireActiveUser();
+  const supabase = await createClient();
+  const { data: item } = await supabase.from("items").select("*").eq("id", id).maybeSingle();
+  if (!item) notFound();
+  const [stockResult, historyResult, categoriesResult, locationsResult, priceResult, editCategoriesResult, fieldsResult] = await Promise.all([
+    supabase.from("stock_on_hand").select("location_id, qty_base, last_movement_at").eq("item_id", id),
+    supabase.from("stock_transactions").select("*").eq("item_id", id).order("created_at", { ascending: false }).limit(40),
+    item.category_id ? supabase.from("categories").select("name").eq("id", item.category_id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from("locations").select("id, name").eq("is_active", true).order("sort_order").order("name"),
+    context.isOwner ? supabase.from("item_pricing").select("cost_per_base_unit").eq("item_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    context.isOwner ? supabase.from("categories").select("id, name").eq("is_active", true).order("sort_order").order("name") : Promise.resolve({ data: [] }),
+    supabase.from("custom_field_definitions").select("*").eq("is_active", true).eq("entity_type", "item").order("sort_order"),
+  ]);
+  const locations = (locationsResult.data ?? []).filter((location) => context.isOwner || context.locationIds.includes(location.id));
+  const visibleStocks = (stockResult.data ?? []).filter((row) => context.isOwner || context.locationIds.includes(row.location_id));
+  const locationNames = new Map(locations.map((location) => [location.id, location.name]));
+  const visibleHistory = ((historyResult.data ?? []) as StockTransaction[]).filter((row) => context.isOwner || context.locationIds.includes(row.location_id));
+  const total = visibleStocks.reduce((sum, row) => sum + Number(row.qty_base), 0);
+  return <section className="space-y-6">
+    <div className="flex flex-wrap items-start justify-between gap-4"><ItemDetailHeader item={item} category={categoriesResult.data?.name ?? null} isOwner={context.isOwner} price={priceResult.data ?? null} />{context.isOwner && <EditItemButton item={item} categories={editCategoriesResult.data ?? []} fields={fieldsResult.data ?? []} />}</div>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="space-y-5">
+        <section className="rounded-panel border border-border bg-surface p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Stock on hand</h2><p className="mt-1 text-sm text-ink-muted">{formatDualQty(total, item.base_unit, item.purchase_unit, Number(item.conversion_factor))} across available locations</p></div><div className="text-right"><p className="text-xs text-ink-muted">Low stock alert</p><p className="tabular font-semibold">{formatDualQty(Number(item.low_stock_threshold), item.base_unit, item.purchase_unit, Number(item.conversion_factor))}</p></div></div>
+          <div className="mt-4 divide-y divide-border">{locations.map((location) => { const qty = visibleStocks.find((row) => row.location_id === location.id)?.qty_base ?? 0; return <div key={location.id} className="flex items-center justify-between py-3 text-sm"><span className="text-ink-muted">{location.name}</span><span className="tabular font-semibold">{formatDualQty(Number(qty), item.base_unit, item.purchase_unit, Number(item.conversion_factor))}</span></div>; })}{locations.length === 0 && <p className="py-4 text-sm text-ink-muted">No locations are assigned to your account.</p>}</div>
+        </section>
+        <section className="overflow-hidden rounded-panel border border-border bg-surface"><div className="border-b border-border px-5 py-4"><h2 className="font-semibold">Recent activity</h2></div>{visibleHistory.length ? <div className="divide-y divide-border">{visibleHistory.map((tx) => <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm"><div><p className="font-medium">{TX_TYPE_LABELS[tx.tx_type]}</p><p className="text-xs text-ink-muted">{locationNames.get(tx.location_id) ?? "Location"}{tx.note ? ` · ${tx.note}` : ""}{tx.batch_code ? ` · Batch ${tx.batch_code}` : ""}</p></div><div className="text-right"><p className={`tabular font-semibold ${Number(tx.qty_delta_base) < 0 ? "text-ink" : "text-accent"}`}>{Number(tx.qty_delta_base) > 0 ? "+" : ""}{formatDualQty(Number(tx.qty_delta_base), item.base_unit, item.purchase_unit, Number(item.conversion_factor))}</p><time className="text-xs text-ink-muted" dateTime={tx.created_at}>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(tx.created_at))}</time></div></div>)}</div> : <p className="px-5 py-8 text-sm text-ink-muted">No stock activity has been recorded.</p>}</section>
+      </div>
+      <aside className="space-y-4"><StockInForm item={item} locations={locations as never} />{Object.entries(item.custom_fields ?? {}).filter(([, value]) => value !== null && value !== "").length > 0 && <section className="rounded-panel border border-border bg-surface p-4"><h2 className="font-semibold">Additional details</h2><dl className="mt-3 space-y-2 text-sm">{Object.entries(item.custom_fields ?? {}).filter(([, value]) => value !== null && value !== "").map(([key, value]) => <div className="flex justify-between gap-4" key={key}><dt className="text-ink-muted">{fieldsResult.data?.find((field) => field.field_key === key)?.label ?? key.replaceAll("_", " ")}</dt><dd className="text-right font-medium">{String(value)}</dd></div>)}</dl></section>}</aside>
+    </div>
+  </section>;
+}

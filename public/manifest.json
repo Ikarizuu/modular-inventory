@@ -1,0 +1,12 @@
+{
+  "name": "StockLedger — Modular Inventory",
+  "short_name": "StockLedger",
+  "description": "Modular inventory, sales, and profit tracking for businesses.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7f8f6",
+  "theme_color": "#1d6a52",
+  "icons": []
+}

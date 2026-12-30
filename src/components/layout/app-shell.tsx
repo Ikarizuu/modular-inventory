@@ -1,0 +1,264 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  ArrowLeftRight,
+  BookOpen,
+  Boxes,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Receipt,
+  Settings,
+  ShoppingBag,
+  Trash2,
+  TrendingUp,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import type { UserRole } from "@/types/database";
+import type { ModuleFlags } from "@/types/modules";
+
+interface AppShellProps {
+  businessName: string;
+  userName: string;
+  role: UserRole;
+  modules: ModuleFlags;
+  children: React.ReactNode;
+}
+
+interface NavItem {
+  href: string;
+  label: string;
+  shortLabel: string;
+  icon: typeof Boxes;
+  show: boolean;
+}
+
+export function AppShell({
+  businessName,
+  userName,
+  role,
+  modules,
+  children,
+}: AppShellProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const isOwner = role === "owner";
+
+  const navItems: NavItem[] = [
+    {
+      href: "/dashboard",
+      label: "Dashboard",
+      shortLabel: "Home",
+      icon: LayoutDashboard,
+      show: isOwner,
+    },
+    {
+      href: "/inventory",
+      label: "Inventory",
+      shortLabel: "Stock",
+      icon: Boxes,
+      show: true,
+    },
+    {
+      href: "/inventory/transfers",
+      label: "Transfers",
+      shortLabel: "Move",
+      icon: ArrowLeftRight,
+      show: modules.transfers,
+    },
+    {
+      href: "/inventory/waste",
+      label: "Waste",
+      shortLabel: "Waste",
+      icon: Trash2,
+      show: modules.waste,
+    },
+    {
+      href: "/recipes",
+      label: "Recipes",
+      shortLabel: "Recipes",
+      icon: BookOpen,
+      show: isOwner && modules.recipes,
+    },
+    {
+      href: "/sales/eod-log",
+      label: "Sales log",
+      shortLabel: "Sales",
+      icon: TrendingUp,
+      show: modules.eod_sales_log,
+    },
+    {
+      href: "/pos",
+      label: "POS",
+      shortLabel: "POS",
+      icon: ShoppingBag,
+      show: modules.pos,
+    },
+    {
+      href: "/expenses",
+      label: "Expenses",
+      shortLabel: "Bills",
+      icon: Receipt,
+      show: isOwner && modules.expenses,
+    },
+    {
+      href: "/audit-logs",
+      label: "Audit log",
+      shortLabel: "Logs",
+      icon: ClipboardList,
+      show: true,
+    },
+    {
+      href: "/settings/staff",
+      label: "Settings",
+      shortLabel: "Settings",
+      icon: Settings,
+      show: isOwner,
+    },
+  ].filter((item) => item.show);
+
+  // Mobile sticky bottom bar caps at 5 thumb-reachable primary destinations.
+  const mobileNavItems = navItems.slice(0, 5);
+
+  function isActive(href: string): boolean {
+    if (href === "/inventory") {
+      return (
+        pathname === "/inventory" ||
+        (pathname.startsWith("/inventory/") &&
+          !pathname.startsWith("/inventory/transfers") &&
+          !pathname.startsWith("/inventory/waste"))
+      );
+    }
+    if (href === "/settings/staff") {
+      return pathname.startsWith("/settings");
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      router.replace("/login");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-dvh bg-canvas text-ink">
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[232px] lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-surface">
+        <div className="border-b border-border px-4 py-4">
+          <p className="truncate text-[15px] font-semibold text-ink">
+            {businessName}
+          </p>
+          <p className="mt-0.5 text-[12px] font-medium text-ink-muted">
+            {isOwner ? "Owner" : "Staff"} account
+          </p>
+        </div>
+
+        <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto p-3">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex min-h-[40px] items-center gap-2.5 rounded-[6px] px-3 text-[14px] font-medium transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  active
+                    ? "bg-accent-soft text-accent"
+                    : "text-ink-muted hover:bg-mist hover:text-ink"
+                }`}
+              >
+                <Icon
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={active ? 2 : 1.75}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-border p-3">
+          <div className="mb-2 px-2">
+            <p className="truncate text-[13px] font-medium text-ink">{userName}</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[6px] px-3 text-[14px] font-medium text-ink-muted transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-mist hover:text-ink disabled:opacity-50"
+          >
+            <LogOut className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span>{signingOut ? "Signing out" : "Sign out"}</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Mobile top bar */}
+        <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-border bg-surface px-4 py-2.5 lg:hidden">
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold text-ink">{businessName}</p>
+            <p className="text-[12px] font-medium text-ink-muted">
+              {userName} ({isOwner ? "Owner" : "Staff"})
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            aria-label="Sign out"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[6px] border border-border text-ink-muted transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-mist hover:text-ink disabled:opacity-50"
+          >
+            <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </header>
+
+        <main className="flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-10">
+          <div className="mx-auto max-w-6xl">{children}</div>
+        </main>
+
+        {/* Mobile sticky bottom navigation (max 5 items, 44px+ targets) */}
+        <nav
+          aria-label="Mobile navigation"
+          className="safe-bottom fixed inset-x-0 bottom-0 z-20 flex items-stretch border-t border-border bg-surface lg:hidden"
+        >
+          {mobileNavItems.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[12px] font-medium transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  active ? "text-accent" : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                <Icon
+                  className="h-5 w-5 shrink-0"
+                  strokeWidth={active ? 2 : 1.75}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{item.shortLabel}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </div>
+  );
+}

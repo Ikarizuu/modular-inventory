@@ -1,0 +1,68 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# build / debug
+/coverage
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# env
+.env
+.env.local
+.env*.local
+!.env.example
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# supabase local temp
+supabase/.branches
+supabase/.temp
+
+# skills:start
+/.agents/skills/claude-automation-recommender
+/.agents/skills/doc-coauthoring
+/.agents/skills/docx
+/.agents/skills/frontend-design
+/.agents/skills/grill-me
+/.agents/skills/grilling
+/.agents/skills/impeccable
+/.agents/skills/migrate-radix-to-base
+/.agents/skills/pdf
+/.agents/skills/ponytail
+/.agents/skills/ponytail-audit
+/.agents/skills/ponytail-debt
+/.agents/skills/ponytail-gain
+/.agents/skills/ponytail-help
+/.agents/skills/ponytail-review
+/.agents/skills/ponytail-task-to-pr
+/.agents/skills/security-headers
+/.agents/skills/shadcn
+/.agents/skills/supabase
+/.agents/skills/supabase-rls-review
+/.agents/skills/unslop
+/.agents/skills/vercel-react-best-practices
+/.agents/skills/web-design-guidelines
+# skills:end
+
+# ui-ux-pro-max skills
+/.agents/skills/banner-design
+/.agents/skills/brand
+/.agents/skills/design
+/.agents/skills/design-system
+/.agents/skills/design-dna
+/.agents/skills/slides
+/.agents/skills/ui-styling
+/.agents/skills/ui-ux-pro-max
