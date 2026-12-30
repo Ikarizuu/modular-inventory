@@ -86,6 +86,11 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
   },
 ] as const;
 
+// Keep setup preferences for upcoming modules without linking to empty routes.
+export function isAvailable(key: ModuleKey): boolean {
+  return MODULE_DEFINITIONS.some((mod) => mod.key === key && mod.phase <= 2);
+}
+
 export interface TemplateDefinition {
   key: TemplateKey;
   label: string;

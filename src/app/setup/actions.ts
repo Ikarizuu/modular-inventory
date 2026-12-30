@@ -4,22 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireOwner } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
+import { moduleFlagsSchema } from "@/modules/schema";
 import type { LocationType } from "@/types/database";
 import type { ModuleFlags, TemplateKey } from "@/types/modules";
-
-const moduleFlagsSchema = z.object({
-  recipes: z.boolean(),
-  unit_conversions: z.boolean(),
-  waste: z.boolean(),
-  transfers: z.boolean(),
-  expiration: z.boolean(),
-  prep_batches: z.boolean(),
-  cost_margin: z.boolean(),
-  eod_sales_log: z.boolean(),
-  pos: z.boolean(),
-  expenses: z.boolean(),
-  sheets_sync: z.boolean(),
-});
 
 const locationInputSchema = z.object({
   name: z.string().trim().min(1, "Location name is required.").max(80),

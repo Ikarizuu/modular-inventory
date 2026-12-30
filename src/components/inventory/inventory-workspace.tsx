@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CalendarClock, ClipboardCheck, Plus, Search, X } from "lucide-react";
 import { saveItem, recordStockIn } from "@/app/(app)/inventory/actions";
 import { formatDualQty, formatQty } from "@/lib/inventory/units";
@@ -12,19 +12,21 @@ type InventoryRow = Item & { byLocation: Record<string, number> };
 type Category = { id: string; name: string };
 type PriceRow = { cost_per_base_unit: number } | null;
 
-const inputClass = "mt-1 min-h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-accent";
+const inputClass = "mt-1 min-h-11 w-full rounded-[6px] border border-border-strong bg-surface px-3 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-accent";
 const labelClass = "block text-[13px] font-medium text-ink";
-const buttonClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-control bg-accent px-3.5 text-sm font-semibold text-accent-ink hover:bg-accent-strong disabled:cursor-wait disabled:opacity-60";
+const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-[6px] bg-accent px-3.5 text-sm font-semibold text-accent-ink hover:bg-accent-strong disabled:cursor-wait disabled:opacity-60";
 
-export function InventoryWorkspace({ items, categories, locations, fields, isOwner, expiration }: {
+export function InventoryWorkspace({ items, categories, locations, fields, isOwner, expiration, conversions }: {
   items: InventoryRow[];
   categories: Category[];
   locations: Location[];
   fields: CustomFieldDefinition[];
   isOwner: boolean;
+  conversions: boolean;
   expiration: boolean;
 }) {
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
   const [status, setStatus] = useState("all");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Item | null>(null);
@@ -43,6 +45,7 @@ export function InventoryWorkspace({ items, categories, locations, fields, isOwn
   }, [items, locations, location]);
   const search = query.trim().toLowerCase();
   const filtered = rows.filter(({ item, alerts }) => {
+    if (category && item.category_id !== category) return false;
     const matches = `${item.name} ${item.sku ?? ""} ${item.supplier ?? ""}`.toLowerCase().includes(search);
     if (!matches || status === "all") return matches;
     if (status === "attention") return alerts.length > 0;
@@ -70,13 +73,22 @@ export function InventoryWorkspace({ items, categories, locations, fields, isOwn
         {isOwner && <button type="button" className={`${buttonClass} min-h-11`} onClick={() => open()}><Plus size={16} /> Add item</button>}
       </div>
     </header>
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
-      <label className="relative min-w-0 sm:col-span-2 lg:col-span-1">
+    <div className={categories.length ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]"}>
+      <label className={categories.length ? "relative min-w-0" : "relative min-w-0 sm:col-span-2 lg:col-span-1"}>
         <span className="sr-only">Search inventory</span>
         <Search size={16} className="absolute left-3 top-3.5 text-ink-muted" aria-hidden />
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
           placeholder="Name, SKU or supplier" className={`${inputClass} mt-0 min-h-11 pl-9`} />
       </label>
+      {!!categories.length && (
+        <label className="min-w-0">
+          <span className="sr-only">Category</span>
+          <select value={category} onChange={(event) => setCategory(event.target.value)} className={`${inputClass} mt-0`}>
+            <option value="">All categories</option>
+            {categories.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+          </select>
+        </label>
+      )}
       {!!locations.length && (
         <>
           <label className="min-w-0">
@@ -116,7 +128,7 @@ export function InventoryWorkspace({ items, categories, locations, fields, isOwn
                   <span className="block text-xs font-medium text-ink-muted">{[item.sku, ITEM_TYPE_LABELS[item.item_type]].filter(Boolean).join(" / ")}</span>
                 </Link>
                 <span className="tabular break-words text-right font-semibold">
-                  {locations.length ? formatDualQty(total, item.base_unit, item.purchase_unit, item.conversion_factor) : "—"}
+                  {locations.length ? formatDualQty(total, item.base_unit, conversions ? item.purchase_unit : null, item.conversion_factor) : "—"}
                 </span>
                 <span className="tabular text-xs font-medium text-ink-muted md:text-right md:text-sm">
                   <span className="md:sr-only">Reorder at </span>
@@ -150,39 +162,150 @@ export function InventoryWorkspace({ items, categories, locations, fields, isOwn
         </div>
       )}
     </div>
-    {showForm && <ItemDialog item={editing} categories={categories} fields={fields} onClose={() => setShowForm(false)} />}
+    {showForm && <ItemDialog item={editing} conversions={conversions} categories={categories} fields={fields} onClose={() => setShowForm(false)} />}
     {!locations.length && <p className="text-warn">{isOwner ? "Add a location before recording stock." : "Ask the owner to assign you a location."}</p>}
   </section>;
 }
 
-function ItemDialog({ item, categories, fields, onClose }: { item: Item | null; categories: Category[]; fields: CustomFieldDefinition[]; onClose: () => void }) {
+type ItemEditorProps = {
+  item: Item | null;
+  categories: Category[];
+  fields: CustomFieldDefinition[];
+  conversions: boolean;
+};
+
+function ItemDialog({ item, categories, fields, conversions, onClose }: ItemEditorProps & { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [baseUnit, setBaseUnit] = useState(item?.base_unit ?? "pcs");
-  const [purchaseUnit, setPurchaseUnit] = useState(item?.purchase_unit ?? "");
-  const [custom, setCustom] = useState<Record<string, unknown>>(item?.custom_fields ?? {});
-  const [cost, setCost] = useState("");
+  const [purchaseUnit, setPurchaseUnit] = useState(conversions ? item?.purchase_unit ?? "" : "");
+  const archivedCategory = item?.category_id && !categories.some((category) => category.id === item.category_id);
+  const lockedBase = !conversions && !!item?.purchase_unit;
+  useEffect(() => { dialog.current?.showModal(); }, []);
+
   function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setError("");
+    event.preventDefault();
+    setError("");
     const data = new FormData(event.currentTarget);
+    const custom = Object.fromEntries(fields.map((field) => {
+      const value = data.get("custom_" + field.field_key);
+      if (!value) return [field.field_key, null];
+      if (field.field_type === "boolean") return [field.field_key, value === "true"];
+      if (field.field_type === "number") return [field.field_key, Number(value)];
+      return [field.field_key, value];
+    }));
     startTransition(async () => {
-      const result = await saveItem({ id: item?.id, name: data.get("name"), sku: data.get("sku"), category_id: data.get("category_id"), item_type: data.get("item_type"), base_unit: baseUnit, purchase_unit: purchaseUnit, conversion_factor: data.get("conversion_factor") || "1", low_stock_threshold: data.get("threshold"), supplier: data.get("supplier"), custom_fields: custom, cost_per_base_unit: cost === "" ? undefined : cost });
-      if (result.error) setError(result.error); else onClose();
+      const result = await saveItem({
+        id: item?.id, name: data.get("name"), sku: data.get("sku"),
+        category_id: data.get("category_id"), item_type: data.get("item_type"),
+        base_unit: baseUnit, purchase_unit: conversions ? purchaseUnit : undefined,
+        conversion_factor: data.get("conversion_factor") || "1",
+        low_stock_threshold: data.get("threshold"), supplier: data.get("supplier"),
+        custom_fields: custom, cost_per_base_unit: data.get("cost") || undefined,
+      });
+      if (result.error) setError(result.error);
+      else onClose();
     });
   }
-  return <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-labelledby="item-dialog-title" className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-panel border border-border bg-surface p-5 shadow-xl sm:rounded-panel sm:p-6"><header className="mb-5 flex items-center justify-between"><div><h2 id="item-dialog-title" className="text-lg font-semibold">{item ? "Edit item" : "Add item"}</h2><p className="text-sm text-ink-muted">Set how it is measured and tracked.</p></div><button type="button" aria-label="Close" onClick={onClose} className="grid h-10 w-10 place-items-center rounded-control hover:bg-mist"><X size={18}/></button></header>
-    <form onSubmit={submit} className="space-y-4"><div className="grid gap-4 sm:grid-cols-2"><label className={labelClass}>Item name<input required name="name" defaultValue={item?.name} className={inputClass}/></label><label className={labelClass}>SKU<input name="sku" defaultValue={item?.sku ?? ""} className={inputClass}/></label><label className={labelClass}>Category<select name="category_id" defaultValue={item?.category_id ?? ""} className={inputClass}><option value="">No category</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className={labelClass}>Item type<select name="item_type" defaultValue={item?.item_type ?? "raw"} className={inputClass}>{Object.entries(ITEM_TYPE_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label className={labelClass}>Base unit<input required value={baseUnit} onChange={(e) => setBaseUnit(e.target.value)} placeholder="g, mL, pcs" className={inputClass}/><span className="mt-1 block text-xs font-normal text-ink-muted">Smallest unit used for stock tracking.</span></label><label className={labelClass}>Purchase unit<input value={purchaseUnit} onChange={(e) => setPurchaseUnit(e.target.value)} placeholder="kg, box, bottle" className={inputClass}/></label>{purchaseUnit && <label className={labelClass}>Base units per {purchaseUnit}<input required name="conversion_factor" type="number" min="0.0001" step="any" defaultValue={item?.conversion_factor ?? 1} className={inputClass}/></label>}<label className={labelClass}>Low stock alert<input required name="threshold" type="number" min="0" step="any" defaultValue={item?.low_stock_threshold ?? 0} className={inputClass}/></label><label className={labelClass}>Supplier<input name="supplier" defaultValue={item?.supplier ?? ""} className={inputClass}/></label></div>
-    {fields.length > 0 && <div className="border-t border-border pt-4"><h3 className="mb-3 font-semibold">Additional details</h3><div className="grid gap-4 sm:grid-cols-2">{fields.map((field) => <label key={field.id} className={labelClass}>{field.label}{field.field_type === "select" ? <select required={field.is_required} value={String(custom[field.field_key] ?? "")} onChange={(e) => setCustom({ ...custom, [field.field_key]: e.target.value || null })} className={inputClass}><option value="">Choose…</option>{field.options.map((option) => <option key={option}>{option}</option>)}</select> : field.field_type === "boolean" ? <span className="mt-2 flex items-center gap-2 font-normal"><input type="checkbox" checked={Boolean(custom[field.field_key])} onChange={(e) => setCustom({ ...custom, [field.field_key]: e.target.checked })}/>{field.label}</span> : <input required={field.is_required} type={field.field_type === "number" ? "number" : field.field_type === "date" ? "date" : "text"} value={String(custom[field.field_key] ?? "")} onChange={(e) => setCustom({ ...custom, [field.field_key]: field.field_type === "number" ? (e.target.value === "" ? null : Number(e.target.value)) : (e.target.value || null) })} className={inputClass}/>}</label>)}</div></div>}
-    <label className={labelClass}>Cost per {baseUnit}<input type="number" min="0" step="any" value={cost} onChange={(e) => setCost(e.target.value)} className={inputClass} placeholder="Optional"/><span className="mt-1 block text-xs font-normal text-ink-muted">Owner only. Used for stock cost records.</span></label>
-    {error && <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}<div className="flex justify-end gap-2 border-t border-border pt-4"><button type="button" onClick={onClose} className="min-h-10 rounded-control border border-border px-4 font-medium">Cancel</button><button disabled={pending} className={buttonClass}>{pending ? "Saving…" : item ? "Save changes" : "Create item"}</button></div></form></section></div>;
+  return (
+    <dialog ref={dialog} aria-labelledby="item-dialog-title" onCancel={onClose}
+      className="m-auto max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-panel border border-border bg-surface p-5 text-ink backdrop:bg-ink/40 sm:p-6">
+      <header className="mb-5 flex items-center justify-between">
+        <div>
+          <h2 id="item-dialog-title" className="text-lg font-semibold">{item ? "Edit item" : "Add item"}</h2>
+          <p className="text-sm text-ink-muted">Set how it is measured and tracked.</p>
+        </div>
+        <button type="button" aria-label="Close" onClick={onClose} className="grid size-11 place-items-center rounded-[6px] hover:bg-mist">
+          <X size={18} />
+        </button>
+      </header>
+      <form onSubmit={submit} className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className={labelClass}>Item name<input required name="name" defaultValue={item?.name} className={inputClass} /></label>
+          <label className={labelClass}>SKU<input name="sku" defaultValue={item?.sku ?? ""} className={inputClass} /></label>
+          <label className={labelClass}>Category
+            <select name="category_id" defaultValue={item?.category_id ?? ""} className={inputClass}>
+              <option value="">No category</option>
+              {archivedCategory && <option value={item?.category_id ?? ""}>Current category (archived)</option>}
+              {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </select>
+          </label>
+          <label className={labelClass}>Item type
+            <select name="item_type" defaultValue={item?.item_type ?? "raw"} className={inputClass}>
+              {Object.entries(ITEM_TYPE_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+          <label className={labelClass}>Base unit
+            <input required readOnly={lockedBase} value={baseUnit} onChange={(e) => setBaseUnit(e.target.value)} placeholder="g, mL, pcs" className={inputClass} />
+            <span className="mt-1 block text-xs font-normal text-ink-muted">
+              {lockedBase ? "Enable unit conversions to change this unit." : "Smallest unit used for stock tracking."}
+            </span>
+          </label>
+          {conversions && <label className={labelClass}>Purchase unit
+            <input value={purchaseUnit} onChange={(e) => setPurchaseUnit(e.target.value)} placeholder="kg, box, bottle" className={inputClass} />
+          </label>}
+          {conversions && purchaseUnit && <label className={labelClass}>Base units per {purchaseUnit}
+            <input required name="conversion_factor" type="number" min="0.0001" step="any" defaultValue={item?.conversion_factor ?? 1} className={inputClass} />
+          </label>}
+          <label className={labelClass}>Low stock alert
+            <input required name="threshold" type="number" min="0" step="any" defaultValue={item?.low_stock_threshold ?? 0} className={inputClass} />
+          </label>
+          <label className={labelClass}>Supplier<input name="supplier" defaultValue={item?.supplier ?? ""} className={inputClass} /></label>
+        </div>
+        {fields.length > 0 && (
+          <fieldset className="border-t border-border pt-4">
+            <legend className="font-semibold">Additional details</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {fields.map((field) => {
+                const value = String(item?.custom_fields[field.field_key] ?? "");
+                const props = { name: "custom_" + field.field_key, required: field.is_required, defaultValue: value, className: inputClass };
+                return (
+                  <label key={field.id} className={labelClass}>
+                    {field.label}{field.is_required && " (required)"}
+                    {field.field_type === "boolean" ? (
+                      <select {...props}>
+                        <option value="">Choose…</option>
+                        <option value="true">Yes</option>
+                        <option value="false">No</option>
+                      </select>
+                    ) : field.field_type === "select" ? (
+                      <select {...props}>
+                        <option value="">Choose…</option>
+                        {value && !field.options.includes(value) && <option value={value}>{value} (previous)</option>}
+                        {field.options.map((option) => <option key={option}>{option}</option>)}
+                      </select>
+                    ) : <input {...props} type={field.field_type} step={field.field_type === "number" ? "any" : undefined} />}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+        <label className={labelClass}>Cost per {baseUnit}
+          <input type="number" name="cost" min="0" step="any" className={inputClass} placeholder="Optional" />
+          <span className="mt-1 block text-xs font-normal text-ink-muted">Owner only. Used for stock cost records.</span>
+        </label>
+        {error && <p role="alert" className="rounded-[6px] bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
+        <div className="flex justify-end gap-2 border-t border-border pt-4">
+          <button type="button" onClick={onClose} className="min-h-11 rounded-[6px] border border-border px-4 font-medium">Cancel</button>
+          <button disabled={pending} className={buttonClass}>{pending ? "Saving…" : item ? "Save changes" : "Create item"}</button>
+        </div>
+      </form>
+    </dialog>
+  );
 }
 
-export function EditItemButton({ item, categories, fields }: { item: Item; categories: Category[]; fields: CustomFieldDefinition[] }) {
+export function EditItemButton(props: ItemEditorProps) {
   const [open, setOpen] = useState(false);
-  return <>{<button type="button" className="min-h-10 rounded-control border border-border bg-surface px-3.5 text-sm font-semibold hover:bg-mist" onClick={() => setOpen(true)}>Edit item</button>}{open && <ItemDialog item={item} categories={categories} fields={fields} onClose={() => setOpen(false)} />}</>;
+  return <>
+    <button type="button" className="min-h-11 rounded-[6px] border border-border bg-surface px-3.5 text-sm font-semibold hover:bg-mist" onClick={() => setOpen(true)}>Edit item</button>
+    {open && <ItemDialog {...props} onClose={() => setOpen(false)} />}
+  </>;
 }
 
-export function StockInForm({ item, locations, expiration }: {
+export function StockInForm({ item, locations, expiration, conversions }: {
+  conversions: boolean;
   item: Item;
   locations: Pick<Location, "id" | "name">[];
   expiration: boolean;
@@ -233,7 +356,7 @@ export function StockInForm({ item, locations, expiration }: {
             <label className={labelClass}>Unit
               <select name="unit_mode" className={field}>
                 <option value="base">{item.base_unit}</option>
-                {item.purchase_unit && <option value="purchase">{item.purchase_unit}</option>}
+                {conversions && item.purchase_unit && <option value="purchase">{item.purchase_unit}</option>}
               </select>
             </label>
           </div>

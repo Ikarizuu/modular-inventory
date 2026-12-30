@@ -18,8 +18,8 @@ export default async function InventoryPage() {
     supabase.from("locations").select("*").eq("is_active", true).order("sort_order").order("name"),
     supabase.from("custom_field_definitions").select("*").eq("is_active", true).eq("entity_type", "item").order("sort_order"),
   ]);
-  if (!itemsResult || !stockResult || locationsResult.error) {
-    return <p role="alert" className="text-danger">Could not load inventory balances. Refresh to try again.</p>;
+  if (!itemsResult || !stockResult || locationsResult.error || categoriesResult.error || fieldsResult.error || !settings) {
+    return <p role="alert" className="text-danger">Could not load inventory. Refresh to try again.</p>;
   }
   const locations = (locationsResult.data ?? []).filter((location) => context.isOwner || context.locationIds.includes(location.id));
   const permitted = new Set(locations.map((location) => location.id));
@@ -32,5 +32,6 @@ export default async function InventoryPage() {
   }
   const items = itemsResult.map((item) => ({ ...item, byLocation: byItem.get(item.id) ?? {} }));
   return <InventoryWorkspace items={items} categories={categoriesResult.data ?? []} locations={locations}
-    fields={fieldsResult.data ?? []} isOwner={context.isOwner} expiration={!!settings?.modules.expiration} />;
+    fields={fieldsResult.data ?? []} isOwner={context.isOwner} conversions={settings.modules.unit_conversions}
+    expiration={settings.modules.expiration} />;
 }

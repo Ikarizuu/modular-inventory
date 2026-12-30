@@ -23,13 +23,14 @@ export interface StaffAccountRow {
 
 interface StaffManagerProps {
   initialAccounts: StaffAccountRow[];
-  locations: Array<Pick<Location, "id" | "name">>;
+  locations: Array<Pick<Location, "id" | "name" | "is_active">>;
 }
 
 export function StaffManager({
   initialAccounts,
-  locations,
+  locations: allLocations,
 }: StaffManagerProps) {
+  const locations = allLocations.filter((location) => location.is_active);
   const router = useRouter();
   const [accounts, setAccounts] = useState<StaffAccountRow[]>(initialAccounts);
   const [fullName, setFullName] = useState("");
@@ -44,7 +45,9 @@ export function StaffManager({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
 
-  const locationNameById = new Map(locations.map((loc) => [loc.id, loc.name]));
+  const locationNameById = new Map(allLocations.map((loc) => [
+    loc.id, loc.is_active ? loc.name : loc.name + " (archived)",
+  ]));
 
   function toggleLocation(locationId: string) {
     setSelectedLocationIds((prev) =>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SettingsBack } from "@/components/settings/settings-back";
 import { StaffManager, type StaffAccountRow } from "@/components/settings/staff-manager";
 import { requireOwner } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
@@ -22,10 +23,9 @@ export default async function StaffSettingsPage() {
     supabase.from("profile_locations").select("user_id, location_id"),
     supabase
       .from("locations")
-      .select("id, name")
-      .eq("is_active", true)
+      .select("id, name, is_active")
       .order("sort_order", { ascending: true })
-      .returns<Array<Pick<Location, "id" | "name">>>(),
+      .returns<Array<Pick<Location, "id" | "name" | "is_active">>>(),
   ]);
 
   const assignmentMap = new Map<string, string[]>();
@@ -45,6 +45,7 @@ export default async function StaffSettingsPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-1 border-b border-border pb-4">
+        <SettingsBack />
         <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">
           Staff accounts
         </h1>

@@ -39,10 +39,9 @@ export default async function AuditLogsPage() {
         .returns<Partial<AuditLog>[]>(),
       supabase
         .from("locations")
-        .select("id, name")
-        .eq("is_active", true)
+        .select("id, name, is_active")
         .order("sort_order", { ascending: true })
-        .returns<Array<Pick<Location, "id" | "name">>>(),
+        .returns<Array<Pick<Location, "id" | "name" | "is_active">>>(),
       context.isOwner
         ? supabase
             .from("audit_log_owner_details")
@@ -57,7 +56,9 @@ export default async function AuditLogsPage() {
         : Promise.resolve({ data: null }),
     ]);
 
-  const locations = locationsResult.data ?? [];
+  const locations = (locationsResult.data ?? []).map(({ id, name, is_active }) => ({
+    id, name: is_active ? name : name + " (archived)",
+  }));
   const locationMap = new Map(locations.map((loc) => [loc.id, loc.name]));
 
   const actorMap = new Map<string, string>();
@@ -87,7 +88,7 @@ export default async function AuditLogsPage() {
         (log.actor_id ? actorMap.get(log.actor_id) ?? "Team member" : "System"),
       location_id: log.location_id ?? null,
       location_name: log.location_id
-        ? (locationMap.get(log.location_id) ?? "All locations")
+        ? (locationMap.get(log.location_id) ?? "Unavailable location")
         : "All locations",
       action: log.action ?? "",
       entity_type: log.entity_type ?? "",

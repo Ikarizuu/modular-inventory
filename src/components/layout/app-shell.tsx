@@ -19,6 +19,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { isAvailable } from "@/modules/registry";
 import type { UserRole } from "@/types/database";
 import type { ModuleFlags } from "@/types/modules";
 
@@ -99,28 +100,28 @@ export function AppShell({
       label: "Recipes",
       shortLabel: "Recipes",
       icon: BookOpen,
-      show: isOwner && modules.recipes,
+      show: isOwner && modules.recipes && isAvailable("recipes"),
     },
     {
       href: "/sales/eod-log",
       label: "Sales log",
       shortLabel: "Sales",
       icon: TrendingUp,
-      show: modules.eod_sales_log,
+      show: modules.eod_sales_log && isAvailable("eod_sales_log"),
     },
     {
       href: "/pos",
       label: "POS",
       shortLabel: "POS",
       icon: ShoppingBag,
-      show: modules.pos,
+      show: modules.pos && isAvailable("pos"),
     },
     {
       href: "/expenses",
       label: "Expenses",
       shortLabel: "Bills",
       icon: Receipt,
-      show: isOwner && modules.expenses,
+      show: isOwner && modules.expenses && isAvailable("expenses"),
     },
     {
       href: "/audit-logs",
@@ -130,7 +131,7 @@ export function AppShell({
       show: true,
     },
     {
-      href: "/settings/staff",
+      href: "/settings",
       label: "Settings",
       shortLabel: "Settings",
       icon: Settings,
@@ -141,7 +142,7 @@ export function AppShell({
   // Mobile sticky bottom bar caps at 5 thumb-reachable primary destinations.
   // Counts and expiration are also linked from Inventory.
   const mobileNavItems = navItems.filter((item) =>
-    item.href !== "/inventory/expiring" && item.href !== "/inventory/counts"
+    item.href !== "/inventory/expiring" && item.href !== "/inventory/counts" && item.href !== "/settings"
   ).slice(0, 5);
 
   function isActive(href: string): boolean {
@@ -155,7 +156,7 @@ export function AppShell({
           !pathname.startsWith("/inventory/waste"))
       );
     }
-    if (href === "/settings/staff") {
+    if (href === "/settings") {
       return pathname.startsWith("/settings");
     }
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -238,6 +239,12 @@ export function AppShell({
               {userName} ({isOwner ? "Owner" : "Staff"})
             </p>
           </div>
+          {isOwner && (
+            <Link href="/settings" aria-label="Settings" aria-current={isActive("/settings") ? "page" : undefined}
+              className="ml-auto mr-2 grid size-11 shrink-0 place-items-center rounded-[6px] text-ink-muted hover:bg-mist aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent">
+              <Settings size={20} strokeWidth={1.75} aria-hidden />
+            </Link>
+          )}
           <button
             type="button"
             onClick={handleSignOut}

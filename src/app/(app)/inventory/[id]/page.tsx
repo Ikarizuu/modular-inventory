@@ -12,31 +12,41 @@ export default async function InventoryItemPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const [context, settings] = await Promise.all([requireActiveUser(), getBusinessSettings()]);
   const expiration = !!settings?.modules.expiration;
+  const conversions = !!settings?.modules.unit_conversions;
   const supabase = await createClient();
   const { data: item } = await supabase.from("items").select("*").eq("id", id).maybeSingle();
   if (!item) notFound();
+  const purchaseUnit = conversions ? item.purchase_unit : null;
   const [stockResult, historyResult, categoriesResult, locationsResult, priceResult, editCategoriesResult, fieldsResult] = await Promise.all([
     supabase.from("stock_on_hand").select("location_id, qty_base, last_movement_at").eq("item_id", id),
     supabase.from("stock_transactions").select("*").eq("item_id", id).order("created_at", { ascending: false }).limit(40),
     item.category_id ? supabase.from("categories").select("name").eq("id", item.category_id).maybeSingle() : Promise.resolve({ data: null }),
-    supabase.from("locations").select("id, name").eq("is_active", true).order("sort_order").order("name"),
+    supabase.from("locations").select("id, name, is_active").order("sort_order").order("name"),
     context.isOwner ? supabase.from("item_pricing").select("cost_per_base_unit").eq("item_id", id).maybeSingle() : Promise.resolve({ data: null }),
-    context.isOwner ? supabase.from("categories").select("id, name").eq("is_active", true).order("sort_order").order("name") : Promise.resolve({ data: [] }),
+    context.isOwner ? supabase.from("categories").select("id, name").eq("is_active", true).order("sort_order").order("name") : Promise.resolve({ data: [], error: null }),
     supabase.from("custom_field_definitions").select("*").eq("is_active", true).eq("entity_type", "item").order("sort_order"),
   ]);
-  if (stockResult.error || locationsResult.error) {
-    return <p role="alert" className="text-danger">Could not load location balances. Refresh to try again.</p>;
+  if (!settings || stockResult.error || locationsResult.error || fieldsResult.error || editCategoriesResult.error) {
+    return <p role="alert" className="text-danger">Could not load item details. Refresh to try again.</p>;
   }
-  const locations = locationsResult.data.filter((location) => context.isOwner || context.locationIds.includes(location.id));
-  const locationNames = new Map(locations.map((location) => [location.id, location.name]));
-  const visibleStocks = stockResult.data.filter((row) => locationNames.has(row.location_id));
+  const assigned = locationsResult.data.filter((location) => context.isOwner || context.locationIds.includes(location.id));
+  const locations = assigned.filter((location) => location.is_active);
+  const locationNames = new Map(assigned.map((location) => [
+    location.id, location.is_active ? location.name : location.name + " (archived)",
+  ]));
+  const activeIds = new Set(locations.map((location) => location.id));
+  const visibleStocks = stockResult.data.filter((row) => activeIds.has(row.location_id));
   const visibleHistory = ((historyResult.data ?? []) as StockTransaction[]).filter((row) => context.isOwner || context.locationIds.includes(row.location_id));
+  const details = fieldsResult.data.filter((field) => {
+    const value = item.custom_fields[field.field_key];
+    return value != null && value !== "";
+  });
   const total = visibleStocks.reduce((sum, row) => sum + Number(row.qty_base), 0);
   return <section className="space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-4"><ItemDetailHeader item={item} category={categoriesResult.data?.name ?? null} isOwner={context.isOwner} price={priceResult.data ?? null} />{context.isOwner && <EditItemButton item={item} categories={editCategoriesResult.data ?? []} fields={fieldsResult.data ?? []} />}</div>
+    <div className="flex flex-wrap items-start justify-between gap-4"><ItemDetailHeader item={item} category={categoriesResult.data?.name ?? null} isOwner={context.isOwner} price={priceResult.data ?? null} />{context.isOwner && <EditItemButton conversions={conversions} item={item} categories={editCategoriesResult.data ?? []} fields={fieldsResult.data ?? []} />}</div>
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-5">
-        <section className="rounded-panel border border-border bg-surface p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Stock on hand</h2><p className="mt-1 text-sm text-ink-muted">{formatDualQty(total, item.base_unit, item.purchase_unit, Number(item.conversion_factor))} across available locations</p></div><div className="text-right"><p className="text-xs text-ink-muted">Low stock alert</p><p className="tabular font-semibold">{formatDualQty(Number(item.low_stock_threshold), item.base_unit, item.purchase_unit, Number(item.conversion_factor))}</p></div></div>
+        <section className="rounded-panel border border-border bg-surface p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Stock on hand</h2><p className="mt-1 text-sm text-ink-muted">{formatDualQty(total, item.base_unit, purchaseUnit, Number(item.conversion_factor))} across available locations</p></div><div className="text-right"><p className="text-xs text-ink-muted">Low stock alert</p><p className="tabular font-semibold">{formatDualQty(Number(item.low_stock_threshold), item.base_unit, purchaseUnit, Number(item.conversion_factor))}</p></div></div>
           <div className="mt-4 divide-y divide-border">
             {locations.map((location) => {
               const qty = Number(visibleStocks.find((row) => row.location_id === location.id)?.qty_base ?? 0);
@@ -52,7 +62,7 @@ export default async function InventoryItemPage({ params }: { params: Promise<{ 
                     )}
                   </div>
                   <span className="tabular font-semibold">
-                    {formatDualQty(qty, item.base_unit, item.purchase_unit, Number(item.conversion_factor))}
+                    {formatDualQty(qty, item.base_unit, purchaseUnit, Number(item.conversion_factor))}
                   </span>
                 </div>
               );
@@ -80,7 +90,7 @@ export default async function InventoryItemPage({ params }: { params: Promise<{ 
                   <div className="text-right">
                     <p className={`tabular font-semibold ${tx.qty_delta_base < 0 ? "text-ink" : "text-accent"}`}>
                       {tx.qty_delta_base > 0 ? "+" : ""}
-                      {formatDualQty(tx.qty_delta_base, item.base_unit, item.purchase_unit, Number(item.conversion_factor))}
+                      {formatDualQty(tx.qty_delta_base, item.base_unit, purchaseUnit, Number(item.conversion_factor))}
                     </p>
                     <time className="tabular text-xs font-medium text-ink-muted" dateTime={tx.created_at}>
                       {formatTimestamp(tx.created_at, settings?.timezone)}
@@ -92,7 +102,27 @@ export default async function InventoryItemPage({ params }: { params: Promise<{ 
           ) : <p className="px-5 py-8 text-ink-muted">No stock activity has been recorded.</p>}
         </section>
       </div>
-      <aside className="space-y-4"><StockInForm item={item} locations={locations} expiration={expiration} />{Object.entries(item.custom_fields ?? {}).filter(([, value]) => value !== null && value !== "").length > 0 && <section className="rounded-panel border border-border bg-surface p-4"><h2 className="font-semibold">Additional details</h2><dl className="mt-3 space-y-2 text-sm">{Object.entries(item.custom_fields ?? {}).filter(([, value]) => value !== null && value !== "").map(([key, value]) => <div className="flex justify-between gap-4" key={key}><dt className="text-ink-muted">{fieldsResult.data?.find((field) => field.field_key === key)?.label ?? key.replaceAll("_", " ")}</dt><dd className="text-right font-medium">{String(value)}</dd></div>)}</dl></section>}</aside>
+      <aside className="space-y-4">
+        <StockInForm item={item} locations={locations} expiration={expiration} conversions={conversions} />
+        {details.length > 0 && (
+          <section className="rounded-panel border border-border bg-surface p-4">
+            <h2 className="font-semibold">Additional details</h2>
+            <dl className="mt-3 space-y-2 text-sm">
+              {details.map((field) => {
+                const value = item.custom_fields[field.field_key];
+                return (
+                  <div key={field.id} className="flex justify-between gap-4 break-words">
+                    <dt className="min-w-0 text-ink-muted">{field.label}</dt>
+                    <dd className="min-w-0 text-right font-medium">
+                      {typeof value === "boolean" ? (value ? "Yes" : "No") : String(value)}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </section>
+        )}
+      </aside>
     </div>
   </section>;
 }

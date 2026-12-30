@@ -7,6 +7,7 @@ import { requireActiveUser, requireOwner } from "@/lib/auth/roles";
 import { toBaseUnit } from "@/lib/inventory/units";
 import { createClient } from "@/lib/supabase/server";
 import { getBusinessSettings } from "@/modules/guards";
+import type { CustomFieldDefinition, Item } from "@/types/database";
 
 const itemSchema = z.object({
   id: z.string().uuid().optional(),
@@ -29,22 +30,61 @@ export async function saveItem(input: unknown) {
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the item details." };
   const values = parsed.data;
   const supabase = await createClient();
+  const [before, definitions, settings] = await Promise.all([
+    values.id ? supabase.from("items").select("*").eq("id", values.id).maybeSingle<Item>()
+      : Promise.resolve({ data: null, error: null }),
+    supabase.from("custom_field_definitions").select("*").eq("is_active", true)
+      .eq("entity_type", "item").returns<CustomFieldDefinition[]>(),
+    getBusinessSettings(),
+  ]);
+  if (before.error || (values.id && !before.data) || definitions.error || !settings) {
+    return { error: "Could not load the current item settings. Refresh to try again." };
+  }
+  if (values.category_id && values.category_id !== before.data?.category_id) {
+    const category = await supabase.from("categories").select("id")
+      .eq("id", values.category_id).eq("is_active", true).maybeSingle();
+    if (!category.data) return { error: "Choose an active category." };
+  }
+
+  // Preserve archived values and validate only fields still offered to the owner.
+  const custom = { ...before.data?.custom_fields };
+  for (const field of definitions.data) {
+    const key = field.field_key;
+    const raw = Object.hasOwn(values.custom_fields, key) ? values.custom_fields[key] : custom[key];
+    const value = typeof raw === "string" ? raw.trim() : raw;
+    if (value == null || value === "") {
+      if (field.is_required) return { error: `Enter a value for ${field.label}.` };
+      delete custom[key];
+      continue;
+    }
+    const valid = {
+      text: typeof value === "string",
+      date: z.string().date().safeParse(value).success,
+      number: typeof value === "number" && Number.isFinite(value),
+      boolean: typeof value === "boolean",
+      select: typeof value === "string" && (field.options.includes(value) || custom[key] === value),
+    };
+    if (!valid[field.field_type]) return { error: `Check the value for ${field.label}.` };
+    custom[key] = value;
+  }
+  // A form opened with conversions off omits the purchase unit, even if
+  // another owner has since enabled conversions. Keep the saved pair intact.
+  const conversions = settings.modules.unit_conversions && values.purchase_unit !== undefined;
+  if (!conversions && before.data?.purchase_unit && before.data.base_unit !== values.base_unit) {
+    return { error: "Turn on unit conversions before changing this item's base unit." };
+  }
   const itemData = {
     name: values.name,
     sku: values.sku || null,
     category_id: values.category_id || null,
     item_type: values.item_type,
     base_unit: values.base_unit,
-    purchase_unit: values.purchase_unit || null,
-    conversion_factor: values.conversion_factor,
+    purchase_unit: conversions ? values.purchase_unit || null : before.data?.purchase_unit ?? null,
+    conversion_factor: conversions ? (values.purchase_unit ? values.conversion_factor : 1) : before.data?.conversion_factor ?? 1,
     low_stock_threshold: values.low_stock_threshold,
     supplier: values.supplier || null,
-    custom_fields: values.custom_fields,
+    custom_fields: custom,
   };
-  const before = values.id
-    ? await supabase.from("items").select("*").eq("id", values.id).maybeSingle()
-    : { data: null, error: null };
-  if (before.error) return { error: "Could not load the item for editing." };
   const itemResult = values.id
     ? await supabase.from("items").update(itemData).eq("id", values.id).select("id").single()
     : await supabase.from("items").insert(itemData).select("id").single();
@@ -60,7 +100,7 @@ export async function saveItem(input: unknown) {
     entityId: itemResult.data.id,
     summaryPublic: values.id ? `Updated ${values.name}` : `Created ${values.name}`,
     isOwnerOnly: true,
-    ownerDetails: { beforeState: before.data, afterState: itemData },
+    ownerDetails: { beforeState: before.data ? { ...before.data } : null, afterState: itemData },
   });
   revalidatePath("/inventory");
   revalidatePath("/inventory/transfers");
@@ -87,7 +127,11 @@ export async function recordStockIn(input: unknown) {
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the stock details." };
   const values = parsed.data;
   if (!context.isOwner && !context.locationIds.includes(values.location_id)) return { error: "You do not have access to this location." };
-  if ((values.batch_code || values.expires_at) && !(await getBusinessSettings())?.modules.expiration) {
+  const settings = await getBusinessSettings();
+  if (values.unit_mode === "purchase" && !settings?.modules.unit_conversions) {
+    return { error: "Unit conversions are off. Record the quantity in base units." };
+  }
+  if ((values.batch_code || values.expires_at) && !settings?.modules.expiration) {
     return { error: "Batch tracking is turned off. Refresh the item before recording stock." };
   }
   const supabase = await createClient();
