@@ -19,7 +19,7 @@ export default async function SettingsPage() {
   const settings = await getBusinessSettings();
   const visible = sections.filter(({ path }) => path !== "sheets-sync" || settings?.modules.sheets_sync);
   return (
-    <section className="max-w-3xl space-y-5">
+    <section className="mx-auto max-w-3xl space-y-5">
       <h1 className="text-2xl font-semibold tracking-[-0.02em]">Settings</h1>
       <nav aria-label="Business settings" className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-surface">
         {visible.map(({ path, icon: Icon, name, detail }) => (

@@ -33,7 +33,7 @@ export default async function SheetsPage({ searchParams }: { searchParams: Promi
   const notice = !link && status && messages.get(status);
 
   return (
-    <section className="max-w-3xl space-y-5">
+    <section className="mx-auto max-w-3xl space-y-5">
       <header>
         <SettingsBack />
         <h1 className="text-2xl font-semibold tracking-tight">Google Sheets</h1>

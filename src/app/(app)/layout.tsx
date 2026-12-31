@@ -25,6 +25,7 @@ export default async function AppLayout({
     <AppShell
       initiallyMinimized={(await cookies()).get("stocklist-sidebar")?.value === "mini"}
       businessName={settings?.business_name ?? "StockList"}
+      userId={context.userId}
       userName={context.profile.full_name}
       role={context.role}
       modules={modules}

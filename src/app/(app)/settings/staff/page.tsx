@@ -43,7 +43,7 @@ export default async function StaffSettingsPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <header className="space-y-1 border-b border-border pb-4">
         <SettingsBack />
         <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">

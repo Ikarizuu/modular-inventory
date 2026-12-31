@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Minus, Plus, X } from "lucide-react";
+import { Minus, Plus, SlidersHorizontal, X } from "lucide-react";
 import { lineAmount, sizesFor, type MenuItem, type TicketLine } from "@/lib/sales/pos";
 import { formatCurrency } from "@/lib/utils/currency";
 
@@ -20,20 +20,19 @@ export function OrderLine({ line, menu, currency, update, remove }: {
   return (
     <li className="space-y-1 py-3">
       <div className="flex items-baseline justify-between gap-2 font-semibold">
-        <span className="break-words">{item.name}</span>
-        <span className="tabular">{money(lineAmount(line).toNumber())}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{item.name}</span>
+        <span className="tabular text-right [overflow-wrap:anywhere]">{money(lineAmount(line).toNumber())}</span>
       </div>
-      <p className="tabular text-sm text-ink-muted">{money(item.selling_price)} / {item.base_unit}</p>
       {addons.map((addon) => (
         <div key={addon.id} className="flex items-center justify-between gap-1 text-sm">
-          <span>+ {addon.name} <span className="tabular text-ink-muted">({money(addon.selling_price)} each)</span></span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">+ {addon.name} <span className="tabular text-ink-muted">({money(addon.selling_price)} each)</span></span>
           <button aria-label={"Remove add-on " + addon.name} className={tap}
             onClick={() => update({ addons: addons.filter((entry) => entry.id !== addon.id) })}>
             <X size={16} aria-hidden />
           </button>
         </div>
       ))}
-      {modifier && <p className="break-words text-sm text-ink-muted">{modifier}</p>}
+      {modifier && <p className="text-sm text-ink-muted [overflow-wrap:anywhere]">{modifier}</p>}
       <div className="flex flex-wrap items-center justify-between gap-1">
         <div className="flex items-center rounded-[6px] border border-border">
           <button className={tap} disabled={qty === 1} aria-label={"Decrease " + item.name}
@@ -42,40 +41,40 @@ export function OrderLine({ line, menu, currency, update, remove }: {
           <button className={tap} disabled={qty === 9999} aria-label={"Increase " + item.name}
             onClick={() => update({ qty: qty + 1 })}><Plus size={18} aria-hidden /></button>
         </div>
-        <button className="min-h-11 px-2 text-sm font-medium text-danger" aria-label={"Remove " + item.name}
-          onClick={remove}>Remove</button>
-      </div>
-      <div>
-        <button className="min-h-11 py-3 text-left text-sm font-medium text-accent"
+        <button className="flex min-h-11 items-center gap-1 px-2 text-sm font-medium text-accent"
+          aria-label={"Edit " + item.name + (sizes.length > 1 ? " size, add-ons and notes" : " add-ons and notes")}
           aria-expanded={open} onClick={() => setOpen(!open)}>
-          {sizes.length > 1 ? "Size, add-ons and notes" : "Add-ons and notes"}
+          <SlidersHorizontal size={16} aria-hidden />Edit
         </button>
-        {open && <div className="space-y-3 bg-mist p-3 text-sm">
-          {sizes.length > 1 && <label className="block">Size
-            <select className={field} value={item.id} onChange={(event) => {
-              const size = sizes.find((entry) => entry.id === event.target.value);
-              if (size) update({ item: size });
-            }}>
-              {sizes.map((size) => <option key={size.id} value={size.id}>{size.name} · {money(size.selling_price)}</option>)}
-            </select>
-          </label>}
-          <label className="block">Add-on per serving
-            <select className={field} value="" disabled={addons.length >= 20} onChange={(event) => {
-              const addon = menu.find((entry) => entry.id === event.target.value);
-              if (addon) update({ addons: [...addons, addon] });
-            }}>
-              <option value="">Choose an item</option>
-              {menu.filter((entry) => entry.id !== item.id && !sizes.includes(entry) && !addons.some((a) => a.id === entry.id))
-                .map((entry) => <option key={entry.id} value={entry.id}>{entry.name} · {money(entry.selling_price)}</option>)}
-            </select>
-          </label>
-          <label className="block">Preparation note
-            <input className={field} maxLength={120} placeholder="e.g. Less ice" value={modifier}
-              onChange={(e) => update({ modifier: e.target.value })} />
-          </label>
-          <p className="text-ink-muted">{qty > 1 && "Changes apply to all " + qty + " on this line. "}Notes don’t change price or stock.</p>
-        </div>}
+        <button className={tap + " text-danger"} aria-label={"Remove " + item.name}
+          onClick={remove}><X size={18} aria-hidden /></button>
       </div>
+      <p className="tabular text-sm text-ink-muted">{money(item.selling_price)} / {item.base_unit}</p>
+      {open && <div className="space-y-3 bg-mist p-3 text-sm">
+        {sizes.length > 1 && <label className="block">Size
+          <select className={field} value={item.id} onChange={(event) => {
+            const size = sizes.find((entry) => entry.id === event.target.value);
+            if (size) update({ item: size });
+          }}>
+            {sizes.map((size) => <option key={size.id} value={size.id}>{size.name} · {money(size.selling_price)}</option>)}
+          </select>
+        </label>}
+        <label className="block">Add-on per serving
+          <select className={field} value="" disabled={addons.length >= 20} onChange={(event) => {
+            const addon = menu.find((entry) => entry.id === event.target.value);
+            if (addon) update({ addons: [...addons, addon] });
+          }}>
+            <option value="">Choose an item</option>
+            {menu.filter((entry) => entry.id !== item.id && !sizes.includes(entry) && !addons.some((a) => a.id === entry.id))
+              .map((entry) => <option key={entry.id} value={entry.id}>{entry.name} · {money(entry.selling_price)}</option>)}
+          </select>
+        </label>
+        <label className="block">Preparation note
+          <input className={field} maxLength={120} placeholder="e.g. Less ice" value={modifier}
+            onChange={(e) => update({ modifier: e.target.value })} />
+        </label>
+        <p className="text-ink-muted">{qty > 1 && "Changes apply to all " + qty + " on this line. "}Notes don’t change price or stock.</p>
+      </div>}
     </li>
   );
 }

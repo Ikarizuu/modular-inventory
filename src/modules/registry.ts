@@ -7,6 +7,13 @@ import type {
 
 export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
   {
+    key: "pos",
+    label: "Lightweight POS",
+    description: "Take orders and deduct stock. Staff can see selling prices and the current ticket.",
+    ownerOnly: false,
+    phase: 5,
+  },
+  {
     key: "unit_conversions",
     label: "Unit conversions",
     description: "Buy in bulk units (kg, L, box) and deduct in smaller units (g, mL, pcs).",
@@ -77,13 +84,6 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
     ownerOnly: true,
     phase: 4,
   },
-  {
-    key: "pos",
-    label: "Lightweight POS",
-    description: "Take orders at the counter. Assigned staff can see selling prices and the current ticket. Each order deducts stock.",
-    ownerOnly: false,
-    phase: 5,
-  },
 ] as const;
 
 export function isAvailable(key: ModuleKey): boolean {
@@ -91,7 +91,7 @@ export function isAvailable(key: ModuleKey): boolean {
 }
 
 export interface TemplateDefinition {
-  key: TemplateKey;
+  key: TemplateKey | "counter";
   label: string;
   description: string;
   modules: ModuleFlags;
@@ -101,7 +101,7 @@ export const TEMPLATE_DEFINITIONS: readonly TemplateDefinition[] = [
   {
     key: "food_beverage",
     label: "Food and beverage",
-    description: "Ingredient tracking, recipes, unit conversions, waste, transfers, and sales logging.",
+    description: "Recipes, expiry dates, transfers, expenses and daily sales.",
     modules: {
       unit_conversions: true,
       recipes: true,
@@ -119,7 +119,7 @@ export const TEMPLATE_DEFINITIONS: readonly TemplateDefinition[] = [
   {
     key: "simple_retail",
     label: "Simple retail",
-    description: "1-to-1 item tracking with low-stock alerts, cost margins, and daily sales totals.",
+    description: "Track waste, pricing and daily sales totals.",
     modules: {
       unit_conversions: false,
       recipes: false,
@@ -136,8 +136,26 @@ export const TEMPLATE_DEFINITIONS: readonly TemplateDefinition[] = [
   },
   {
     key: "custom",
-    label: "Custom",
-    description: "Start with minimal defaults and turn on only the modules your workflow needs.",
+    label: "Stock only",
+    description: "Receive and count stock with the core tools.",
+    modules: {
+      unit_conversions: false,
+      recipes: false,
+      prep_batches: false,
+      waste: false,
+      transfers: false,
+      expiration: false,
+      cost_margin: false,
+      eod_sales_log: false,
+      expenses: false,
+      sheets_sync: false,
+      pos: false,
+    },
+  },
+  {
+    key: "counter",
+    label: "Counter POS",
+    description: "Set prices, take orders and track waste and expenses.",
     modules: {
       unit_conversions: false,
       recipes: false,
@@ -146,13 +164,18 @@ export const TEMPLATE_DEFINITIONS: readonly TemplateDefinition[] = [
       transfers: false,
       expiration: false,
       cost_margin: true,
-      eod_sales_log: true,
-      expenses: false,
+      eod_sales_log: false,
+      expenses: true,
       sheets_sync: false,
-      pos: false,
+      pos: true,
     },
   },
 ] as const;
+
+// Presets never change the separately configured Google Sheets integration.
+export function presetModules(preset: TemplateDefinition, current: ModuleFlags): ModuleFlags {
+  return { ...preset.modules, sheets_sync: current.sheets_sync };
+}
 
 export const CURRENCY_OPTIONS = [
   { code: "PHP", label: "PHP — Philippine Peso" },
@@ -184,7 +207,7 @@ export const TIMEZONE_OPTIONS = [
 
 export function getTemplateModules(templateKey: TemplateKey): ModuleFlags {
   const found = TEMPLATE_DEFINITIONS.find((t) => t.key === templateKey);
-  return { ...(found ?? TEMPLATE_DEFINITIONS[2]!).modules };
+  return { ...(found ?? TEMPLATE_DEFINITIONS.find(t => t.key === "custom")!).modules };
 }
 
 /**

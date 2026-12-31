@@ -49,11 +49,17 @@ The wizard selects module defaults and leaves the catalog empty. To try a workfl
 
 | Template | File | What to try |
 | --- | --- | --- |
-| Custom | [General inventory](supabase/seed/seed_neutral_sample.sql) | Find 30 label sheets and three rolls of packing tape. Check the low-stock warning for tape. |
+| Stock only | [General inventory](supabase/seed/seed_neutral_sample.sql) | Find 30 label sheets and three rolls of packing tape. Check the low-stock warning for tape. |
 | Simple retail | [Stationery](supabase/seed/template_simple_retail.sql) | Filter by SKU, inspect the Shelf field and sell a notebook. |
 | Food and beverage | [Juice and cups](supabase/seed/template_food_beverage.sql) | Keep recipes, unit conversions and expiration dates on. Sell one apple juice cup to use 250 mL of juice and one cup. |
 
 The scripts choose the first active branch, falling back to another active location. The result lists the location and opening balances. They skip workspaces that already have items. They create no users, credentials or sales and leave business settings untouched. Sample quantities are real ledger entries in that project. Use a separate empty project when going live.
+
+## Customize StockList
+
+In setup or **Settings → Modules**, choose **Stock only**, **Simple retail**, **Food and beverage** or **Counter POS**. Adjust individual switches before saving. Presets leave Google Sheets as you configured it. Turning off a module keeps its saved data.
+
+On desktop, select **Edit sidebar** above Appearance. Drag links or use the arrows and choose **Save order**. The order is saved per account in this browser. **Restore default** and **Save order** return to the original layout. On smaller screens, use the menu at the top for links outside the bottom bar.
 
 ## Daily work
 
@@ -77,12 +83,13 @@ The app uses Next.js App Router, React, TypeScript, Tailwind CSS and PostgreSQL 
 npm run lint
 npm run typecheck
 npm run test:pos
+npm run test:customization
 npm run test:sheets
 npm run build
 npm start
 ```
 
-The build needs network access for IBM Plex Sans. The two test commands exercise calculations and validation offline. For database checks, follow [the fresh database test instructions](docs/SETUP_SUPABASE.md#verify-the-installation).
+The build needs network access for IBM Plex Sans. The test commands exercise calculations, preferences and validation offline. For database checks, follow [the fresh database test instructions](docs/SETUP_SUPABASE.md#verify-the-installation).
 
 ## License
 

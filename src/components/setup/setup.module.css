@@ -16,7 +16,7 @@
   stroke-width: 1.8;
 }
 
-.setup :where(.steps button, .form button, .exit) {
+.setup :where(.steps button, .form button:not([aria-pressed]), .exit) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -26,7 +26,7 @@
   transition: background-color 160ms, color 160ms, border-color 160ms;
 }
 
-.setup :where(.steps button, .form button, .exit):enabled,
+.setup :where(.steps button, .form button:not([aria-pressed]), .exit):enabled,
 .setup select:enabled,
 .modules summary {
   cursor: pointer;
@@ -88,7 +88,7 @@
   line-height: 1.35;
 }
 
-.steps small, .template small, .module small {
+.steps small, .module small {
   display: block;
   margin-top: 4px;
   font-size: 0.875rem;
@@ -372,39 +372,7 @@
   text-decoration: underline;
 }
 
-.templates {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-.setup .template {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  justify-content: start;
-  position: relative;
-  padding: 16px;
-  text-align: left;
-  font-size: 0.9375rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-}
-
-.template:hover { border-color: var(--accent); }
-.template small, .module small { margin: 0; color: var(--ink-muted); }
-.template[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.template[aria-pressed="true"] svg { color: var(--accent); }
-
-.selected {
-  position: absolute;
-  top: 16px;
-  right: 14px;
-}
+.module small { margin: 0; color: var(--ink-muted); }
 
 .modules {
   margin-top: 18px;
@@ -590,14 +558,6 @@
   .location .field:nth-child(2) { grid-column: 1 / -1; }
   .location:not(:has(.remove)) .field { grid-column: 1 / -1; }
   .remove { grid-row: 1; grid-column: 2; margin-top: 32px; }
-  .templates { grid-template-columns: 1fr; }
-  .setup .template {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 4px 12px;
-    padding-right: 40px;
-  }
-  .template small { grid-column: 2; }
   .modules summary { font-size: 0.9375rem; gap: 6px; }
 }
 

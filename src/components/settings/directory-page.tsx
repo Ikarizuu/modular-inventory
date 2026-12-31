@@ -20,7 +20,7 @@ export async function DirectoryPage({ kind }: { kind: keyof typeof sections }) {
       .order("sort_order").order(kind === "field" ? "label" : "name").order("id").range(start, end)
   );
   return (
-    <section className="max-w-3xl space-y-5">
+    <section className="mx-auto max-w-3xl space-y-5">
       <header>
         <SettingsBack />
         <h1 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h1>

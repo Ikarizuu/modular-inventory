@@ -9,11 +9,11 @@ export default async function ModulesPage() {
   await requireOwner();
   const settings = await getBusinessSettings();
   return (
-    <section className="max-w-3xl space-y-5">
+    <section className="space-y-5">
       <header>
         <SettingsBack />
         <h1 className="text-2xl font-semibold tracking-[-0.02em]">Modules</h1>
-        <p className="mt-1 text-ink-muted">Turning a module off keeps its saved data.</p>
+        <p className="mt-1 text-ink-muted">Choose a preset or adjust individual tools. Turning a module off keeps its saved data.</p>
       </header>
       {settings ? (
         <ModuleEditor initial={settings.modules} version={settings.updated_at} />

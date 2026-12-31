@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowLeft,
   ArrowLeftRight,
   BookOpen,
   Boxes,
@@ -14,6 +15,7 @@ import {
   CookingPot,
   LayoutDashboard,
   LogOut,
+  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Receipt,
@@ -23,6 +25,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { signOut } from "@/app/(auth)/login/actions";
+import { SidebarEditor } from "./sidebar-editor";
+import { orderedLinks, readOrder } from "@/lib/sidebar-order";
 import styles from "./sidebar.module.css";
 import { Appearance } from "./appearance";
 import { isAvailable } from "@/modules/registry";
@@ -32,6 +36,7 @@ import type { ModuleFlags } from "@/types/modules";
 interface AppShellProps {
   initiallyMinimized: boolean;
   businessName: string;
+  userId: string;
   userName: string;
   role: UserRole;
   modules: ModuleFlags;
@@ -49,6 +54,7 @@ interface NavItem {
 export function AppShell({
   initiallyMinimized,
   businessName,
+  userId,
   userName,
   role,
   modules,
@@ -57,6 +63,16 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+
+  const orderKey = "stocklist.sidebar." + userId;
+  const [order, setOrder] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      setOrder(readOrder(localStorage.getItem(orderKey)));
+    } catch {
+      setOrder([]);
+    }
+  }, [orderKey]);
 
   const [minimized, setMinimized] = useState(initiallyMinimized);
   const [hovered, setHovered] = useState(false);
@@ -75,9 +91,9 @@ export function AppShell({
       <main className="safe-top min-h-dvh bg-canvas text-ink">
         <header className="flex items-center justify-between gap-4 border-b border-border bg-surface px-4 py-1">
           <Link prefetch={false} href="/inventory" className="inline-flex min-h-11 shrink-0 items-center font-medium text-accent">
-            ← Exit POS
+            <ArrowLeft size={18} className="mr-2" aria-hidden /> Exit POS
           </Link>
-          <p className="truncate text-sm text-ink-muted">{businessName} · {userName}</p>
+          <p className="truncate text-sm text-ink-muted">{businessName} <span className="mx-2 text-border-strong" aria-hidden>/</span> {userName}</p>
         </header>
         {children}
       </main>
@@ -91,6 +107,13 @@ export function AppShell({
       shortLabel: "Home",
       icon: LayoutDashboard,
       show: isOwner,
+    },
+    {
+      href: "/pos",
+      label: "POS",
+      shortLabel: "POS",
+      icon: ShoppingBag,
+      show: modules.pos && isAvailable("pos"),
     },
     {
       href: "/inventory",
@@ -156,13 +179,6 @@ export function AppShell({
       show: modules.eod_sales_log && isAvailable("eod_sales_log"),
     },
     {
-      href: "/pos",
-      label: "POS",
-      shortLabel: "POS",
-      icon: ShoppingBag,
-      show: modules.pos && isAvailable("pos"),
-    },
-    {
       href: "/expenses",
       label: "Expenses",
       shortLabel: "Bills",
@@ -185,6 +201,8 @@ export function AppShell({
     },
   ].filter((item) => item.show);
 
+  const sidebarItems = orderedLinks(navItems, order);
+
   // Mobile sticky bottom bar caps at 5 thumb-reachable primary destinations.
   // Counts, expiration, recipes and pricing are linked from Inventory on mobile.
   const mobileNavItems = navItems.filter((item) =>
@@ -192,9 +210,7 @@ export function AppShell({
     item.href !== "/inventory/expiring" && item.href !== "/inventory/counts" && item.href !== "/inventory/costing" &&
     !item.href.startsWith("/recipes") && item.href !== "/settings"
   ).slice(0, 5);
-  const mobileActions = navItems.filter((item) =>
-    ["/sales/eod-log", "/expenses", "/audit-logs", "/settings"].includes(item.href) && !mobileNavItems.includes(item)
-  );
+  const mobileActions = navItems.filter(item => !mobileNavItems.includes(item));
 
   function isActive(href: string): boolean {
     if (href === "/recipes") return pathname === href;
@@ -254,7 +270,7 @@ export function AppShell({
           </div>
 
           <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto p-3">
-            {navItems.map((item) => {
+            {sidebarItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
               return (
@@ -284,6 +300,8 @@ export function AppShell({
             <div className="mb-2 px-2">
               <p className="truncate text-[13px] font-medium text-ink">{userName}</p>
             </div>
+            <SidebarEditor items={sidebarItems} defaults={navItems} orderKey={orderKey}
+              order={order} onSave={setOrder} />
             <Appearance />
             <button
               type="button"
@@ -310,12 +328,22 @@ export function AppShell({
           </div>
           <div className="ml-auto mr-2 flex shrink-0">
             <Appearance compact />
-            {mobileActions.map(({ href, label, icon: Icon }) => (
-              <Link prefetch={false} key={href} href={href} aria-label={label} aria-current={isActive(href) ? "page" : undefined}
-                className="grid size-11 place-items-center rounded-[6px] text-ink-muted hover:bg-mist aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent">
-                <Icon size={20} strokeWidth={1.75} aria-hidden />
-              </Link>
-            ))}
+            {mobileActions.length > 0 && <>
+              <button type="button" aria-label="More navigation" popoverTarget="more-links"
+                className="grid size-11 place-items-center rounded-md hover:bg-mist">
+                <Menu size={20} aria-hidden />
+              </button>
+              <nav id="more-links" popover="auto" aria-label="More navigation"
+                className="fixed inset-auto right-4 top-[calc(4rem+env(safe-area-inset-top))] m-0 max-h-[70dvh] w-56 overflow-y-auto rounded-xl border border-border-strong bg-surface-raised p-2 text-ink">
+                {mobileActions.map(({ href, label, icon: Icon }) => (
+                  <Link prefetch={false} key={href} href={href} aria-current={isActive(href) ? "page" : undefined}
+                    onClick={event => event.currentTarget.closest("nav")?.hidePopover()}
+                    className="flex min-h-11 items-center gap-3 rounded-md px-3 hover:bg-mist aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent">
+                    <Icon size={18} aria-hidden />{label}
+                  </Link>
+                ))}
+              </nav>
+            </>}
           </div>
           <button
             type="button"

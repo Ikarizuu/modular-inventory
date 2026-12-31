@@ -4,16 +4,17 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle, ArrowLeft, ArrowRight, Banknote, Check, ChevronDown, ClipboardCheck,
-  Globe2, Info, LoaderCircle, LogOut, MapPin, Pencil, Plus, SlidersHorizontal,
-  Store, Trash2, Utensils, type LucideIcon,
+  Globe2, Info, LoaderCircle, LogOut, MapPin, Pencil, Plus,
+  Store, Trash2, type LucideIcon,
 } from "lucide-react";
 import { signOut } from "@/app/(auth)/login/actions";
 import { Appearance } from "@/components/layout/appearance";
+import { ModulePresets } from "@/components/settings/module-presets";
 import { StockIllustration } from "./stock-illustration";
 import { completeBusinessSetup } from "@/app/setup/actions";
 import {
-  CURRENCY_OPTIONS, MODULE_DEFINITIONS, TEMPLATE_DEFINITIONS, TIMEZONE_OPTIONS,
-  getTemplateModules, toggleModuleFlag,
+  CURRENCY_OPTIONS, MODULE_DEFINITIONS, TIMEZONE_OPTIONS,
+  toggleModuleFlag,
 } from "@/modules/registry";
 import type { LocationType } from "@/types/database";
 import type { ModuleFlags, ModuleKey, TemplateKey } from "@/types/modules";
@@ -57,8 +58,6 @@ const STEPS = [
 const LOCATION_TYPES = {
   storage: "Storage", branch: "Branch", mobile: "Mobile unit", other: "Other",
 } satisfies Record<LocationType, string>;
-
-const TEMPLATE_ICONS = { food_beverage: Utensils, simple_retail: Store, custom: SlidersHorizontal };
 
 function SetupSteps({ step, goTo, busy }: {
   step: number; goTo: (index: number) => void; busy: boolean;
@@ -117,35 +116,15 @@ function BusinessSelect({ id, label, icon: Icon, value, options, onChange }: {
   );
 }
 
-function ModulePicker({ template, modules, choose, toggle }: {
-  template: TemplateKey; modules: ModuleFlags;
-  choose: (template: TemplateKey) => void; toggle: (key: ModuleKey) => void;
+function ModulePicker({ modules, choose, toggle }: {
+  modules: ModuleFlags;
+  choose: (next: ModuleFlags, template: TemplateKey) => void; toggle: (key: ModuleKey) => void;
 }) {
   const count = MODULE_DEFINITIONS.filter((mod) => modules[mod.key]).length;
-  const list = useRef<HTMLDetailsElement>(null);
   return (
     <>
-      <div role="group" aria-label="Starting template" className={styles.templates}>
-        {TEMPLATE_DEFINITIONS.map(({ key, label, description }) => {
-          const Icon = TEMPLATE_ICONS[key];
-          return (
-            <button key={key} type="button" aria-pressed={key === template}
-              onClick={() => {
-                choose(key);
-                if (list.current && key === "custom") {
-                  list.current.open = true;
-                  list.current.querySelector("summary")?.focus();
-                }
-              }} className={styles.template}>
-              <Icon size={21} />
-              <span>{label}</span>
-              <small>{key === "custom" ? "Choose individual tools from the module list below." : description}</small>
-              {key === template && <Check size={19} className={styles.selected} />}
-            </button>
-          );
-        })}
-      </div>
-      <details ref={list} className={styles.modules}>
+      <ModulePresets modules={modules} choose={choose} />
+      <details className={styles.modules}>
         <summary>
           Customize modules
           <span aria-live="polite">{count} enabled</span>
@@ -388,11 +367,10 @@ export function SetupWizard({
           )}
 
           {step === 2 && (
-            <ModulePicker template={templateKey} modules={modules}
-              choose={(key) => {
-                if (key === templateKey) return;
+            <ModulePicker modules={modules}
+              choose={(next, key) => {
                 setTemplateKey(key);
-                setModules(getTemplateModules(key));
+                setModules(next);
               }}
               toggle={(key) => {
                 setTemplateKey("custom");
