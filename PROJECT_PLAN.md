@@ -205,7 +205,7 @@ Core tables (protected with Row-Level Security):
    - **4.4 — Sync now and optional daily sync.** Apply `20261230233048_scheduled_sheets_sync.sql`. After the first reviewed publish, owners can sync clean changes immediately or [enable daily Vercel Cron](docs/SETUP_GOOGLE_SHEETS.md#optional-daily-sync). Conflicts and invalid rows require review. Check recent attempts in Settings → Google Sheets and the latest status on the dashboard.
 5. **Phase 5 — Optional POS Module & Open-Source Polish**
    - **5.1 — Lightweight POS checkout.** Apply `20261230234354_pos_checkout.sql` and enable Lightweight POS in Settings. Owners and assigned staff can take orders at `/pos`. See [POS setup and checkout](docs/SETUP_POS.md) for sizes, add-ons, payment tags and cash change. Each order posts once to the same sales, inventory and cost records used by the end-of-day log. Exclude POS orders from manual closes.
-   - **5.2 — POS dashboard insights.** Add order count, average order value, peak hours, payment split and a live feed of today's POS orders.
+   - **5.2 — POS dashboard insights.** Owners can compare POS orders and average order value, inspect hourly volume in the business timezone and see how customers paid. The [latest orders feed](docs/SETUP_POS.md#dashboard-insights) checks today’s orders every 20 seconds while visible, using the selected location even on historical reports. No additional migration is required after 5.1.
    - **5.3 — Open-source release.** Add one-click deployment to Vercel, a comprehensive README and neutral seed data templates.
 
 ---

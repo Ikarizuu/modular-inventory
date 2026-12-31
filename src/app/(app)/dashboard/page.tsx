@@ -3,11 +3,13 @@ import { ExpenseSummary } from "@/components/dashboard/expenses";
 import { Filters } from "@/components/dashboard/filters";
 import { ItemPerformance, Operations } from "@/components/dashboard/operations";
 import { Indicators, Locations } from "@/components/dashboard/overview";
+import { PosPanel } from "@/components/dashboard/pos-insights";
 import { Trend } from "@/components/dashboard/trend";
 import { requireOwner } from "@/lib/auth/roles";
 import { loadDashboard } from "@/lib/dashboard/load";
 import { financials, performance } from "@/lib/dashboard/metrics";
 import { reportPeriod, shiftDay, type Filters as Params } from "@/lib/dashboard/period";
+import { posInsights } from "@/lib/dashboard/pos";
 import { businessDate, formatShortDate } from "@/lib/utils/dates";
 import { getBusinessSettings } from "@/modules/guards";
 
@@ -43,6 +45,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const missing = current.cogs === null || current.waste === null;
   const previousMissing = prior.cogs === null || prior.waste === null;
   const otherCurrency = data.receipts.some((receipt) => receipt.currency_code !== currency);
+  const pos = modules.pos && !otherCurrency ? posInsights(data.receipts, period, timezone) : null;
   const missingWaste = report.waste.filter((row) => row.cost === null);
   const names = new Map(data.catalog.map((item) => [item.id, item.name]));
 
@@ -72,13 +75,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 {modules.cost_margin && <Link href="/inventory/costing" className="inline-flex min-h-11 items-center font-medium text-accent hover:underline">Review costs →</Link>}
               </div>
             )}
-            <Indicators report={report} settings={settings} />
+            <Indicators report={report} settings={settings} pos={pos} />
             <Trend key={key} points={report.trend} currency={currency} expenses={modules.expenses} waste={modules.waste} />
             {!location && data.locations.length > 1 && <Locations report={report} settings={settings} />}
-            {modules.expenses && <ExpenseSummary report={report} period={period} data={data} currency={currency} />}
-            <ItemPerformance items={items} currency={currency} />
           </>
         )}
+        {modules.pos && <PosPanel key={key} insights={pos} period={period} data={data} currency={currency} timezone={timezone} />}
+        {!otherCurrency && modules.expenses && <ExpenseSummary report={report} period={period} data={data} currency={currency} />}
+        {!otherCurrency && <ItemPerformance items={items} currency={currency} />}
         <Operations data={data} report={report} settings={settings} location={location} today={today} />
       </div>
     </section>

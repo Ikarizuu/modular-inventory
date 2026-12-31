@@ -7,8 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 import { businessDate, formatTimestamp } from "@/lib/utils/dates";
 import type { AuditLog, BusinessSettings, Expense, Item, Location, Sale, SaleItem, StockOnHand, StockTransaction } from "@/types/database";
 import { shiftDay, type Period } from "./period";
+import { feedLimit, todayOrders, type Order } from "./pos";
 
-type Receipt = Pick<Sale, "business_date" | "location_id" | "currency_code" | "total_amount" | "total_cogs" | "stock_posted_at">;
+type Receipt = Order & Pick<Sale, "source" | "business_date" | "total_cogs" | "stock_posted_at">;
 type Line = Pick<SaleItem, "item_id" | "item_name" | "base_unit" | "qty_base" | "line_amount" | "line_cogs">;
 type Loss = Pick<StockTransaction, "created_at" | "location_id" | "item_id" | "qty_delta_base"> &
   { stock_transaction_costs: { total_cost_impact: number } | null };
@@ -30,12 +31,12 @@ export async function loadDashboard(period: Period, settings: BusinessSettings) 
     .select("amount, location_id, expense_date, due_date, expense_categories(name)")
     .eq("is_void", false).match(scope);
 
-  const [locations, receipts, lines, losses, expenses, due, catalog, stock, expiring, pricing, recipes, activity, sheets] =
+  const [locations, receipts, lines, losses, expenses, due, catalog, stock, expiring, pricing, recipes, activity, sheets, recent] =
     await Promise.all([
       loadRows<Place>((a, b) => client.from("locations").select("id, name, is_active")
         .order("sort_order").order("name").order("id").range(a, b)),
       loadRows<Receipt>((a, b) => client.from("sales")
-        .select("business_date, location_id, currency_code, total_amount, total_cogs, stock_posted_at")
+        .select("id, source, sold_at, payment_method, business_date, location_id, currency_code, total_amount, total_cogs, stock_posted_at")
         .match(scope).gte("business_date", previous).lte("business_date", end)
         .order("business_date").order("id").range(a, b)),
       loadRows<Line>((a, b) => {
@@ -71,6 +72,11 @@ export async function loadDashboard(period: Period, settings: BusinessSettings) 
         .match(scope).eq("profiles.role", "staff").order("created_at", { ascending: false }).order("id")
         .limit(5).returns<Activity[]>(),
       modules.sheets_sync ? getSheetLink() : null,
+      // Today's receipts are already loaded except for historical custom reports.
+      modules.pos && end < period.today ? client.from("sales")
+        .select("id, sold_at, location_id, payment_method, currency_code, total_amount", { count: "exact" })
+        .eq("source", "pos").eq("business_date", period.today).match(scope)
+        .order("sold_at", { ascending: false }).order("id", { ascending: false }).limit(feedLimit).returns<Order[]>() : null,
     ]);
 
   if (!locations || !receipts || !lines || !losses || !expenses || !due || !catalog || !stock ||
@@ -85,5 +91,7 @@ export async function loadDashboard(period: Period, settings: BusinessSettings) 
       + (sheets.data.daily_enabled ? " · Daily sync on" : "")
       + (latest && latest.status !== "success" ? " · " + runLabel(latest) : "")
     : "No spreadsheet linked";
-  return { locations, receipts, lines, waste, expenses, due, catalog, stock, expiring, pricing, recipes, activity: activity.data, sheetStatus };
+  const feed = !modules.pos ? null : !recent ? todayOrders(receipts, period.today)
+    : recent.data && recent.count !== null ? { orders: recent.data, count: recent.count } : null;
+  return { locations, receipts, lines, waste, expenses, due, catalog, stock, expiring, pricing, recipes, activity: activity.data, sheetStatus, feed };
 }

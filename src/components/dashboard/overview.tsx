@@ -1,4 +1,5 @@
 import type { financials, Summary } from "@/lib/dashboard/metrics";
+import type { PosInsights } from "@/lib/dashboard/pos";
 import { formatCurrency } from "@/lib/utils/currency";
 import type { BusinessSettings } from "@/types/database";
 
@@ -9,9 +10,13 @@ export function percent(value: number | null) {
 type Report = ReturnType<typeof financials>;
 type Props = { report: Report; settings: BusinessSettings };
 
-export function Indicators({ report: { current, prior }, settings }: Props) {
+export function Indicators({ report, settings, pos }: Props & { pos: PosInsights | null }) {
   const { modules, currency_code: currency } = settings;
-  const metrics: [keyof Summary, string][] = [["sales", "Total sales"], ["cogs", "Cost of goods sold"]];
+  const current = { ...report.current, ...pos?.current };
+  const prior = { ...report.prior, ...pos?.prior };
+  const metrics: [keyof typeof current, string][] = [["sales", "Total sales"]];
+  if (pos) metrics.push(["orders", "POS orders"], ["average", "Average POS order"]);
+  metrics.push(["cogs", "Cost of goods sold"]);
   if (modules.waste) metrics.push(["waste", "Waste cost"]);
   if (modules.expenses) metrics.push(["expenses", "Expenses"]);
   metrics.push(["gross", "Estimated gross profit"], ["grossMargin", "Gross margin"]);
@@ -19,22 +24,25 @@ export function Indicators({ report: { current, prior }, settings }: Props) {
 
   return (
     <dl className={"grid grid-cols-2 gap-px overflow-hidden rounded-[12px] border border-border bg-border " +
-      (metrics.length === 5 ? "md:grid-cols-3" : "md:grid-cols-4")}>
+      ([5, 6, 9].includes(metrics.length) ? "md:grid-cols-3" : "md:grid-cols-4")}>
       {metrics.map(([key, label]) => {
-        const amount = current[key];
-        const before = prior[key];
+        const amount = current[key] ?? null;
+        const before = prior[key] ?? null;
         const margin = key.endsWith("Margin");
         const headline = key === (modules.expenses ? "net" : "gross");
+        const format = (value: number) => key === "orders" ? value.toLocaleString("en-US") : formatCurrency(value, currency);
         const delta = amount !== null && before !== null ? amount - before : null;
         const change = delta === null ? "No comparison" : delta === 0 ? "No change"
-          : (delta > 0 ? "+" : "−") + (margin ? Math.abs(delta).toFixed(1) + " pts" : formatCurrency(Math.abs(delta), currency));
+          : (delta > 0 ? "+" : "−") + (margin ? Math.abs(delta).toFixed(1) + " pts" : format(Math.abs(delta)));
         return (
           <div key={key} className={"flex min-w-0 flex-col justify-between gap-1 px-3 py-4 xl:px-5 " +
-            (key === "sales" && metrics.length % 2 ? "col-span-2 " : "") + (headline ? "bg-accent-soft" : "bg-surface")}>
+            (key === "sales" && metrics.length % 2 ? (metrics.length === 9 ? "col-span-2 md:col-span-1 " : "col-span-2 ") : "") +
+            (metrics.length === 10 && (key === "sales" || headline) ? "md:col-span-2 " : "") +
+            (headline ? "bg-accent-soft" : "bg-surface")}>
             <dt className="text-sm font-medium text-ink-muted">{label}</dt>
             <dd className={"tabular break-words text-right font-semibold " + (headline ? "text-2xl sm:text-[28px] " : "text-lg sm:text-xl ") +
               (amount !== null && amount < 0 ? "text-danger" : headline ? "text-accent" : "")}>
-              {margin ? percent(amount) : amount === null ? "Unknown" : formatCurrency(amount, currency)}
+              {margin ? percent(amount) : amount === null ? (key === "average" ? "No orders" : "Unknown") : format(amount)}
             </dd>
             <dd className="tabular break-words text-right text-xs font-medium text-ink-muted">{change}</dd>
           </div>

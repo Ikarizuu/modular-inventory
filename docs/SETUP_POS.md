@@ -21,6 +21,17 @@ Select **Record sale** once payment is confirmed. The database checks current pr
 
 Choose **New order** for the next customer. Each successful POS sale already counts toward dashboard totals and stock deductions. Enter only additional sales in the end-of-day log.
 
+## Dashboard insights
+
+With **Lightweight POS** enabled, owners can open **Dashboard** and select a location and date range.
+
+- **Total sales** includes both POS orders and manual closes. **POS orders** counts each register receipt once. **Average POS order** divides POS sales by that count. A free order counts toward the average. Both figures compare with the preceding period of the same length.
+- **Orders by hour** groups receipts by the hour they were recorded in the business timezone. Drag across the bars or use the arrow keys to check individual hours.
+- **Payment methods** shows each method’s share of the order count and the value of those sales. A mixed payment counts as one order under Mixed.
+- **Today’s POS orders** shows the latest eight receipts for the selected location, including when the report covers earlier dates. The short receipt ID matches the register confirmation. While the dashboard is visible, it checks every 20 seconds and refreshes when the order count or business day changes.
+
+This dashboard uses the existing sales ledger and owner permissions. It needs no additional database migration or Realtime configuration.
+
 ## Local checks
 
-Run `npm run test:pos` for ticket calculations and customization. Run `tests/pos-checkout.sql` as the database administrator against a fresh local database with all migrations applied. The SQL test exercises assigned staff, owner history, disabled POS, stale prices, duplicate retries, recipe deductions and rollback on shortages. It rolls back its test data.
+Run `npm run test:pos` for ticket calculations, customization, dashboard comparisons, hourly totals, payment shares and feed ordering. Run `tests/pos-checkout.sql` as the database administrator against a fresh local database with all migrations applied. The SQL test exercises assigned staff, owner history, disabled POS, stale prices, duplicate retries, recipe deductions and rollback on shortages. It rolls back its test data.
