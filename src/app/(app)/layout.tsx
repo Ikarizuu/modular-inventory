@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { requireActiveUser } from "@/lib/auth/roles";
@@ -22,6 +23,7 @@ export default async function AppLayout({
 
   return (
     <AppShell
+      initiallyMinimized={(await cookies()).get("stocklist-sidebar")?.value === "mini"}
       businessName={settings?.business_name ?? "StockList"}
       userName={context.profile.full_name}
       role={context.role}

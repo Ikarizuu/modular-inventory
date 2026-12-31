@@ -14,6 +14,8 @@ import {
   CookingPot,
   LayoutDashboard,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   Receipt,
   Settings,
   ShoppingBag,
@@ -21,12 +23,14 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { signOut } from "@/app/(auth)/login/actions";
+import styles from "./sidebar.module.css";
 import { Appearance } from "./appearance";
 import { isAvailable } from "@/modules/registry";
 import type { UserRole } from "@/types/database";
 import type { ModuleFlags } from "@/types/modules";
 
 interface AppShellProps {
+  initiallyMinimized: boolean;
   businessName: string;
   userName: string;
   role: UserRole;
@@ -43,6 +47,7 @@ interface NavItem {
 }
 
 export function AppShell({
+  initiallyMinimized,
   businessName,
   userName,
   role,
@@ -52,6 +57,16 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+
+  const [minimized, setMinimized] = useState(initiallyMinimized);
+  const [hovered, setHovered] = useState(false);
+  const toggleLabel = minimized ? "Pin sidebar open" : "Minimize sidebar";
+
+  function toggleSidebar() {
+    setMinimized(!minimized);
+    setHovered(false);
+    document.cookie = `stocklist-sidebar=${minimized ? "open" : "mini"}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  }
 
   const isOwner = role === "owner";
 
@@ -215,57 +230,71 @@ export function AppShell({
   return (
     <div className="flex min-h-dvh bg-canvas text-ink">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[232px] lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-surface">
-        <div className="border-b border-border px-4 py-4">
-          <p className="truncate text-[15px] font-semibold text-ink">
-            {businessName}
-          </p>
-          <p className="mt-0.5 text-[12px] font-medium text-ink-muted">
-            {isOwner ? "Owner" : "Staff"} account
-          </p>
-        </div>
-
-        <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto p-3">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.href);
-            return (
-              <Link
-                prefetch={false}
-                key={item.href}
-                aria-current={active ? "page" : undefined}
-                href={item.href}
-                className={`flex min-h-[40px] items-center gap-2.5 rounded-[6px] px-3 text-[14px] font-medium transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  active
-                    ? "bg-accent-soft text-accent"
-                    : "text-ink-muted hover:bg-mist hover:text-ink"
-                }`}
-              >
-                <Icon
-                  className="h-[18px] w-[18px] shrink-0"
-                  strokeWidth={active ? 2 : 1.75}
-                  aria-hidden="true"
-                />
-                <span className="truncate">{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-border p-3">
-          <div className="mb-2 px-2">
-            <p className="truncate text-[13px] font-medium text-ink">{userName}</p>
+      <aside className={styles.sidebar} data-minimized={minimized}>
+        <div
+          className={styles.panel}
+          data-hovered={hovered}
+          onPointerEnter={(event) => { if (minimized && event.pointerType === "mouse") setHovered(true); }}
+          onPointerLeave={() => setHovered(false)}
+        >
+          <div className="flex items-center gap-2 border-b border-border p-3">
+            <button
+              type="button"
+              title={toggleLabel}
+              aria-label={toggleLabel}
+              onClick={toggleSidebar}
+              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[6px] text-ink-muted hover:bg-mist hover:text-ink"
+            >
+              {minimized ? <PanelLeftOpen size={19} aria-hidden /> : <PanelLeftClose size={19} aria-hidden />}
+            </button>
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-semibold text-ink" title={businessName}>{businessName}</p>
+              <p className="mt-0.5 text-[12px] font-medium text-ink-muted">{isOwner ? "Owner" : "Staff"} account</p>
+            </div>
           </div>
-          <Appearance />
-          <button
-            type="button"
-            onClick={handleSignOut}
-            disabled={signingOut}
-            className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[6px] px-3 text-[14px] font-medium text-ink-muted transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-mist hover:text-ink disabled:opacity-50"
-          >
-            <LogOut className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span>{signingOut ? "Signing out" : "Sign out"}</span>
-          </button>
+
+          <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto p-3">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              return (
+                <Link
+                  prefetch={false}
+                  key={item.href}
+                  aria-current={active ? "page" : undefined}
+                  href={item.href}
+                  className={`flex min-h-[40px] items-center gap-2.5 rounded-[6px] px-3 text-[14px] font-medium transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    active
+                      ? "bg-accent-soft text-accent"
+                      : "text-ink-muted hover:bg-mist hover:text-ink"
+                  }`}
+                >
+                  <Icon
+                    className="h-[18px] w-[18px] shrink-0"
+                    strokeWidth={active ? 2 : 1.75}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="border-t border-border p-3">
+            <div className="mb-2 px-2">
+              <p className="truncate text-[13px] font-medium text-ink">{userName}</p>
+            </div>
+            <Appearance />
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[6px] px-3 text-[14px] font-medium text-ink-muted transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-mist hover:text-ink disabled:opacity-50"
+            >
+              <LogOut className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>{signingOut ? "Signing out" : "Sign out"}</span>
+            </button>
+          </div>
         </div>
       </aside>
 

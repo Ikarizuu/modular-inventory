@@ -115,6 +115,18 @@
   --rail-art: color-mix(in oklch, var(--cherry) 68%, var(--rail));
 }
 
+:root[data-palette="cherry"][data-theme="dark"] .login-page {
+  --login-red: oklch(0.475 0.182 25);
+}
+
+.login-page a svg { color: var(--login-red, currentColor); }
+:root[data-palette="cherry"][data-theme="dark"] .login-page button[type="submit"] {
+  --accent: var(--login-red);
+  --accent-strong: oklch(0.515 0.19 25);
+  --accent-ink: var(--cotton);
+  outline-color: var(--gold);
+}
+
 @theme inline {
   --font-sans: var(--font-ibm-plex-sans), system-ui, -apple-system, sans-serif;
 

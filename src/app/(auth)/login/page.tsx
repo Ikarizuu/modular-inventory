@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Layers } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
@@ -29,11 +30,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-canvas px-4 py-8 safe-top safe-bottom">
+    <main className="login-page flex min-h-dvh flex-col items-center justify-center bg-canvas px-4 py-8 safe-top safe-bottom">
       <div className="w-full max-w-[400px] space-y-6">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-ink-muted">
-            <Link href="/" className="font-semibold text-accent hover:underline">
+            <Link href="/" className="inline-flex items-center gap-2 font-semibold text-accent hover:underline">
+              <Layers size={21} aria-hidden />
               StockList
             </Link>
             <Appearance />

@@ -1,0 +1,54 @@
+.sidebar {
+  display: none;
+  --rail-width: 69px;
+  --panel-width: 232px;
+}
+
+@media (width >= 64rem) {
+  .sidebar {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex: none;
+    width: var(--panel-width);
+    height: 100dvh;
+  }
+}
+
+.sidebar[data-minimized="true"] {
+  width: var(--rail-width);
+}
+
+/* Keep the icon column stationary while the labels open over the workspace. */
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--panel-width);
+  height: 100%;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  clip-path: inset(0);
+  transition: clip-path var(--duration-ui) var(--ease-smooth);
+}
+
+.sidebar[data-minimized="true"] .panel:not([data-hovered="true"], :has(nav :focus-visible, > :last-child :focus-visible, :popover-open)) {
+  clip-path: inset(0 calc(var(--panel-width) - var(--rail-width)) 0 0);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 calc(var(--rail-width) - 1px);
+    border-right: 1px solid var(--border);
+  }
+
+  & nav a, & > :last-child > button {
+    width: 44px;
+    justify-content: flex-start;
+    white-space: nowrap;
+  }
+
+  & button svg { flex-shrink: 0; }
+  & > :first-child > div, & > :last-child > div:first-child,
+  & nav a span, & > :last-child > button span { opacity: 0; }
+}
