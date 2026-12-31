@@ -48,8 +48,17 @@ export function Appearance({ compact = false }: { compact?: boolean }) {
   }
 
   function choose(next: Choice) {
+    if (choice.mode === next.mode && choice.palette === next.palette) return;
+
     setChoice(next);
-    Object.assign(document.documentElement.dataset, next);
+    const apply = () => {
+      Object.assign(document.documentElement.dataset, next);
+    };
+    if (document.startViewTransition && window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      document.startViewTransition(apply);
+    } else {
+      apply();
+    }
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
       setTemporary(false);

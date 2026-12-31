@@ -224,6 +224,15 @@ body {
   }
 }
 
+/* Crossfade the whole palette without animating every row and icon. */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-ui);
+  animation-timing-function: ease-out;
+  pointer-events: none;
+}
+
 /* Feedback stays local to the control being used. */
 .hold-button {
   position: relative;
