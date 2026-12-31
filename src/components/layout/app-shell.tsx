@@ -233,6 +233,7 @@ export function AppShell({
               <Link
                 prefetch={false}
                 key={item.href}
+                aria-current={active ? "page" : undefined}
                 href={item.href}
                 className={`flex min-h-[40px] items-center gap-2.5 rounded-[6px] px-3 text-[14px] font-medium transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   active
@@ -299,7 +300,7 @@ export function AppShell({
         </header>
 
         <main className="flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-10">
-          <div className="mx-auto max-w-6xl">{children}</div>
+          <div className="workspace mx-auto max-w-6xl">{children}</div>
         </main>
 
         {/* Mobile sticky bottom navigation (max 5 items, 44px+ targets) */}
@@ -316,6 +317,7 @@ export function AppShell({
               <Link
                 prefetch={false}
                 key={item.href}
+                aria-current={active ? "page" : undefined}
                 href={item.href}
                 className={`flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[12px] font-medium transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   active ? "text-accent" : "text-ink-muted hover:text-ink"

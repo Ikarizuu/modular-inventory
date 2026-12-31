@@ -210,9 +210,9 @@ body {
 
 /* Shape-matched skeleton loader */
 .skeleton {
-  background-color: var(--mist);
+  background-color: color-mix(in oklab, var(--ink) 16%, transparent);
   border-radius: var(--radius-control);
-  animation: skeleton-pulse 1.5s var(--ease-smooth) infinite;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 @keyframes skeleton-pulse {
@@ -221,7 +221,7 @@ body {
     opacity: 1;
   }
   50% {
-    opacity: 0.55;
+    opacity: 0.65;
   }
 }
 
@@ -314,6 +314,12 @@ input[role=switch]::after { transition: translate 180ms var(--ease-smooth), scal
 input[role=switch]:active::after { scale: 1.2 .84; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .workspace > *, .content-enter { animation: content-enter 190ms ease-out; }
+  @keyframes content-enter { from { opacity: .45; } }
+
+  nav a[aria-current="page"] svg { animation: nav-select 200ms var(--ease-smooth); }
+  @keyframes nav-select { from { transform: scale(.78); opacity: .6; } }
+
   .search-unroll { animation: unroll 190ms var(--ease-smooth); }
   @keyframes unroll { from { clip-path: inset(0 calc(100% - 44px) 0 0 round 6px); } to { clip-path: inset(-4px); } }
   dialog[open] { animation: dialog-in 170ms var(--ease-smooth); }

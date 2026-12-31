@@ -55,10 +55,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <h1 className="text-2xl font-semibold tracking-tight">Profit and sales</h1>
         <p className="text-sm text-ink-muted">{currency} · {timezone}</p>
       </div>
-      <Filters key={key} period={period} locations={data.locations} />
-      <div className="mt-4 space-y-4">
+      <Filters period={period} locations={data.locations} />
+      <div key={key} className="content-enter mt-4 space-y-4">
         <p className="tabular break-words text-sm text-ink-muted">
-          <strong className="font-semibold text-ink">{branch?.name ?? "All locations"} · {interval(start, end)}</strong>
+          <strong className="font-semibold text-ink">{branch?.name ?? (data.locations.length === 1 ? data.locations[0]!.name : "All locations")} · {interval(start, end)}</strong>
           {" compared with "}{interval(period.previous, shiftDay(start, -1))}
         </p>
         {otherCurrency ? <p role="alert" className="rounded-[6px] bg-warn-soft p-4">
@@ -76,11 +76,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </div>
             )}
             <Indicators report={report} settings={settings} pos={pos} />
-            <Trend key={key} points={report.trend} currency={currency} expenses={modules.expenses} waste={modules.waste} />
+            <Trend points={report.trend} currency={currency} expenses={modules.expenses} waste={modules.waste} />
             {!location && data.locations.length > 1 && <Locations report={report} settings={settings} />}
           </>
         )}
-        {modules.pos && <PosPanel key={key} insights={pos} period={period} data={data} currency={currency} timezone={timezone} />}
+        {modules.pos && <PosPanel insights={pos} period={period} data={data} currency={currency} timezone={timezone} />}
         {!otherCurrency && modules.expenses && <ExpenseSummary report={report} period={period} data={data} currency={currency} />}
         {!otherCurrency && <ItemPerformance items={items} currency={currency} />}
         <Operations data={data} report={report} settings={settings} location={location} today={today} />
