@@ -68,16 +68,6 @@ Sign in with the owner’s email and password at `/login`. The first login opens
 
 Use **Settings → Staff accounts** to provision individual accounts and assign locations. To try demo inventory first, see [sample catalogs](../README.md#try-a-sample-catalog).
 
-## Optional Google sign-in
-
-Google sign-in authenticates an existing account. It is independent of [Google Sheets access](SETUP_GOOGLE_SHEETS.md).
-
-1. Follow [Supabase’s Google provider guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) to create a Google OAuth **Web application** client. Add the app origin under authorized JavaScript origins.
-2. Under authorized redirect URIs, paste the **Supabase callback** shown on the Google provider screen. It normally ends in `/auth/v1/callback`.
-3. Enable Google in Supabase Auth and enter that OAuth client ID and secret there. The app’s `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are for the separate Sheets integration.
-4. In Supabase Auth [redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls), allow the **app callback** at `https://YOUR-DOMAIN/callback`. For development allow `http://localhost:3000/callback` on the development project.
-5. Test from `/login` using the verified Google email belonging to the provisioned account. Supabase supports [same-email identity linking](https://supabase.com/docs/guides/auth/auth-identity-linking). Keep email sign-in available while testing. A sign-in without an active profile cannot enter the workspace.
-
 ## Verify the installation
 
 - In the app, sign in as the owner, create an item, receive a small quantity at one location and check the balance and audit log.
@@ -93,4 +83,3 @@ Google sign-in authenticates an existing account. It is independent of [Google S
 | The wizard saved settings but no locations appear | Check **Settings → Locations** and add an active location. |
 | Staff creation fails | Check the server key belongs to the same project. Check Authentication for an existing account with that email. |
 | A table or function is missing | Check the last successful migration and the project's Data API settings. |
-| Google redirects to the wrong place | Compare the app origin, Supabase Site URL, allowed app callback and Google’s Supabase redirect URI. |
