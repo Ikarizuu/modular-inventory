@@ -30,6 +30,7 @@ export async function savePricing(input: unknown) {
     return { error: "Could not confirm this change. Refresh to check the saved prices." };
   }
   revalidatePath("/inventory/costing");
+  revalidatePath("/pos");
   revalidatePath(`/inventory/${data.item}`);
   revalidatePath("/audit-logs");
   return { error: null };

@@ -9,5 +9,5 @@
     "outDir": "../out",
     "rootDir": ".."
   },
-  "include": ["sheets-review.test.ts"]
+  "include": ["*.test.ts"]
 }

@@ -204,9 +204,9 @@ Core tables (protected with Row-Level Security):
    - **4.3 — Row validation and conflict review.** Owners compare app, sheet and last synced values, then choose which value to keep for each conflict. Flag invalid rows and incompatible units. Recheck the saved link, both copies and all choices before applying.
    - **4.4 — Sync now and optional daily sync.** Apply `20261230233048_scheduled_sheets_sync.sql`. After the first reviewed publish, owners can sync clean changes immediately or [enable daily Vercel Cron](docs/SETUP_GOOGLE_SHEETS.md#optional-daily-sync). Conflicts and invalid rows require review. Check recent attempts in Settings → Google Sheets and the latest status on the dashboard.
 5. **Phase 5 — Optional POS Module & Open-Source Polish**
-   - Toggleable lightweight tap-to-order POS connected to unified sales ledger & dashboard
-   - POS insights panels on dashboard (peak hours, payment split, live feed)
-   - One-click `"Deploy to Vercel"` button, comprehensive README, neutral seed data templates
+   - **5.1 — Lightweight POS checkout.** Apply `20261230234354_pos_checkout.sql` and enable Lightweight POS in Settings. Owners and assigned staff can take orders at `/pos`. See [POS setup and checkout](docs/SETUP_POS.md) for sizes, add-ons, payment tags and cash change. Each order posts once to the same sales, inventory and cost records used by the end-of-day log. Exclude POS orders from manual closes.
+   - **5.2 — POS dashboard insights.** Add order count, average order value, peak hours, payment split and a live feed of today's POS orders.
+   - **5.3 — Open-source release.** Add one-click deployment to Vercel, a comprehensive README and neutral seed data templates.
 
 ---
 

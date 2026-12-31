@@ -80,15 +80,14 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
   {
     key: "pos",
     label: "Lightweight POS",
-    description: "Tap-to-order screen connected to the same sales ledger and dashboard.",
+    description: "Take orders at the counter. Assigned staff can see selling prices and the current ticket. Each order deducts stock.",
     ownerOnly: false,
     phase: 5,
   },
 ] as const;
 
-// Keep setup preferences for upcoming modules without linking to empty routes.
 export function isAvailable(key: ModuleKey): boolean {
-  return MODULE_DEFINITIONS.some((mod) => mod.key === key && mod.phase <= 4);
+  return MODULE_DEFINITIONS.some((mod) => mod.key === key);
 }
 
 export interface TemplateDefinition {

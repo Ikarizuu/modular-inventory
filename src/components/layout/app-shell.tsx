@@ -54,6 +54,20 @@ export function AppShell({
 
   const isOwner = role === "owner";
 
+  if (pathname === "/pos" && modules.pos) {
+    return (
+      <main className="safe-top min-h-dvh bg-canvas text-ink">
+        <header className="flex items-center justify-between gap-4 border-b border-border bg-surface px-4 py-1">
+          <Link href="/inventory" className="inline-flex min-h-11 shrink-0 items-center font-medium text-accent">
+            ← Exit POS
+          </Link>
+          <p className="truncate text-sm text-ink-muted">{businessName} · {userName}</p>
+        </header>
+        {children}
+      </main>
+    );
+  }
+
   const navItems: NavItem[] = [
     {
       href: "/dashboard",
@@ -158,11 +172,12 @@ export function AppShell({
   // Mobile sticky bottom bar caps at 5 thumb-reachable primary destinations.
   // Counts, expiration, recipes and pricing are linked from Inventory on mobile.
   const mobileNavItems = navItems.filter((item) =>
+    !(modules.pos && item.href === "/sales/eod-log") &&
     item.href !== "/inventory/expiring" && item.href !== "/inventory/counts" && item.href !== "/inventory/costing" &&
     !item.href.startsWith("/recipes") && item.href !== "/settings"
   ).slice(0, 5);
   const mobileActions = navItems.filter((item) =>
-    ["/expenses", "/audit-logs", "/settings"].includes(item.href) && !mobileNavItems.includes(item)
+    ["/sales/eod-log", "/expenses", "/audit-logs", "/settings"].includes(item.href) && !mobileNavItems.includes(item)
   );
 
   function isActive(href: string): boolean {

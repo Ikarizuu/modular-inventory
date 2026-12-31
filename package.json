@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:sheets": "tsc -p tests/tsconfig.json && node --test out/tests/sheets-review.test.js"
+    "test:sheets": "tsc -p tests/tsconfig.json && node --test out/tests/sheets-review.test.js",
+    "test:pos": "tsc -p tests/tsconfig.json && node --test out/tests/pos.test.js"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

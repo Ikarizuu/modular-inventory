@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { saveModules } from "@/app/(app)/settings/actions";
-import { isAvailable, MODULE_DEFINITIONS, toggleModuleFlag } from "@/modules/registry";
+import { MODULE_DEFINITIONS, toggleModuleFlag } from "@/modules/registry";
 import type { ModuleFlags } from "@/types/modules";
 
 export function ModuleEditor({ initial, version }: { initial: ModuleFlags; version: string }) {
@@ -27,31 +27,29 @@ export function ModuleEditor({ initial, version }: { initial: ModuleFlags; versi
 
   return (
     <div className="space-y-5">
-      {["Available modules", "Coming later"].map((title, index) => (
-        <fieldset key={title} disabled={pending} className="min-w-0">
-          <legend className="mb-2 text-base font-semibold">{title}</legend>
-          <p className="mb-3 text-ink-muted">
-            {index ? "Save preferences for upcoming features." : "Prep batches require recipes. Turning off recipes also turns off prep batches."}
-          </p>
-          <div className="divide-y divide-border rounded-[12px] border border-border bg-surface">
-            {MODULE_DEFINITIONS.filter((mod) => isAvailable(mod.key) === (index === 0)).map((mod) => (
-              <label key={mod.key} className="flex cursor-pointer items-center gap-4 p-4">
-                <span className="flex-1">
-                  <span className="block font-semibold">{mod.label}</span>
-                  <span className="block text-ink-muted">{mod.description}</span>
-                </span>
-                <input type="checkbox" role="switch" aria-label={mod.label} checked={modules[mod.key]}
-                  className="h-6 w-11 shrink-0 appearance-none rounded-full border border-border-strong bg-mist p-[3px] checked:bg-accent after:block after:size-4 after:rounded-full after:bg-ink-muted checked:after:translate-x-5 checked:after:bg-accent-ink"
-                  onChange={(event) => {
-                    setModules(toggleModuleFlag(modules, mod.key, event.target.checked));
-                    setSaved(false);
-                    setError("");
-                  }} />
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ))}
+      <fieldset disabled={pending} className="min-w-0">
+        <legend className="mb-2 text-base font-semibold">Available modules</legend>
+        <p className="mb-3 text-ink-muted">
+          Prep batches require recipes. Turning off recipes also turns off prep batches.
+        </p>
+        <div className="divide-y divide-border rounded-[12px] border border-border bg-surface">
+          {MODULE_DEFINITIONS.map((mod) => (
+            <label key={mod.key} className="flex cursor-pointer items-center gap-4 p-4">
+              <span className="flex-1">
+                <span className="block font-semibold">{mod.label}</span>
+                <span className="block text-ink-muted">{mod.description}</span>
+              </span>
+              <input type="checkbox" role="switch" aria-label={mod.label} checked={modules[mod.key]}
+                className="h-6 w-11 shrink-0 appearance-none rounded-full border border-border-strong bg-mist p-[3px] checked:bg-accent after:block after:size-4 after:rounded-full after:bg-ink-muted checked:after:translate-x-5 checked:after:bg-accent-ink"
+                onChange={(event) => {
+                  setModules(toggleModuleFlag(modules, mod.key, event.target.checked));
+                  setSaved(false);
+                  setError("");
+                }} />
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div className="sticky bottom-[calc(57px+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center justify-end gap-3 border-t border-border-strong bg-canvas py-3 lg:bottom-0">
         {error && <p role="alert" className="mr-auto text-danger">{error}</p>}
         {saved && <p role="status" className="mr-auto font-medium text-accent">Modules saved.</p>}

@@ -45,6 +45,7 @@ export default async function SalesLogPage() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">End-of-day sales</h1>
         <p className="mt-1 text-ink-muted">Enter quantities sold for one location. Each business day can be closed once.</p>
+        {settings.modules.pos && <p className="mt-2 font-medium">Exclude orders recorded in POS. Those sales have already deducted stock.</p>}
       </header>
       {!locations || !items ? (
         <p role="alert" className="text-danger">Could not load the sales catalog. Refresh to try again.</p>
