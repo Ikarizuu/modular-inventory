@@ -7,6 +7,7 @@ Use a fresh [Supabase project](https://supabase.com/dashboard) dedicated to one 
 1. Enable the email and password provider under **Authentication**.
 2. Turn off **Allow new users to sign up** in [Auth settings](https://supabase.com/docs/guides/auth/general-configuration). Keep anonymous sign-ins off. The owner creates staff accounts from the app.
 3. Keep the Data API enabled for the `public` schema. Leave the `private` helper schema out of the exposed schemas. The app uses the standard Supabase roles and [table grants and row-level security](https://supabase.com/docs/guides/api/securing-your-api).
+4. For a new project, leave **Grant API access to new tables automatically** off and turn **Enable RLS on new tables automatically** on. The migrations grant the permissions used by signed-in users and server functions explicitly.
 
 ## 2. Install the database
 
