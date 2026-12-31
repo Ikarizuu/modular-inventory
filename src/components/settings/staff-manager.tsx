@@ -280,7 +280,7 @@ export function StaffManager({
           <button
             type="submit"
             disabled={creating}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[6px] bg-accent-gradient px-5 text-[14px] font-medium text-accent-ink transition-opacity duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:opacity-92 disabled:opacity-55"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[6px] bg-accent px-5 text-[14px] font-medium text-accent-ink transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] enabled:hover:bg-accent-strong disabled:opacity-55"
           >
             {creating ? (
               <>

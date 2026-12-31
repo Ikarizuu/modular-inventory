@@ -22,8 +22,8 @@ const foundationItems = [
 
 export default function HomePage() {
   return (
-    <main className="min-h-dvh bg-canvas text-ink px-4 py-10 sm:px-8 safe-top safe-bottom">
-      <div className="mx-auto max-w-4xl space-y-8">
+    <main className="min-h-dvh bg-canvas text-ink px-4 sm:px-8 safe-top safe-bottom">
+      <div className="mx-auto max-w-4xl space-y-8 py-8 sm:pt-[clamp(3rem,10svh,7rem)]">
         <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2 max-w-[65ch]">
             <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">
@@ -37,7 +37,7 @@ export default function HomePage() {
             <Appearance />
             <Link
               href="/login"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-accent-gradient px-5 text-[14px] font-medium text-accent-ink transition-opacity duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:opacity-92"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-accent px-5 text-[14px] font-medium text-accent-ink transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-accent-strong"
             >
               Sign in
             </Link>

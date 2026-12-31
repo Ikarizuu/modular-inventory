@@ -7,19 +7,6 @@ export function StockIllustration() {
           <path d="M0 0 84 42M84 0 0 42" stroke="var(--box-line)" strokeWidth=".7"/>
           <path d="M39 21h6m-3-3v6" stroke="var(--box-paper)"/>
         </pattern>
-        <linearGradient id="fade" x2="0" y2="1">
-          <stop stopColor="white" stopOpacity="0"/>
-          <stop offset=".5" stopColor="white"/>
-          <stop offset="1" stopColor="white" stopOpacity=".45"/>
-        </linearGradient>
-        <mask id="plane"><rect y="46" width="520" height="338" fill="url(#fade)"/></mask>
-        <linearGradient id="edges">
-          <stop stopColor="white" stopOpacity="0"/>
-          <stop offset=".16" stopColor="white"/>
-          <stop offset=".84" stopColor="white"/>
-          <stop offset="1" stopColor="white" stopOpacity="0"/>
-        </linearGradient>
-        <mask id="grid"><rect width="520" height="384" fill="url(#edges)" mask="url(#plane)"/></mask>
         <g id="package" stroke="var(--box-line)" strokeWidth="1.45">
           <path fill="var(--box-side)" d="M-90 45v75l90 45 90-45V45"/>
           <path fill="var(--box-shade)" d="M0 90v75l90-45V45Z"/>
@@ -43,7 +30,7 @@ export function StockIllustration() {
           <path d="M23 7v12m90-12v12m-24-12v12m90-12v12" opacity=".35"/>
         </g>
       </defs>
-      <rect width="520" height="384" fill="url(#floor)" opacity=".28" mask="url(#grid)"/>
+      <path d="M0 210 252 84 504 210 252 336Z" transform="translate(8 0)" fill="url(#floor)" opacity=".18"/>
       <g stroke="var(--box-line)" strokeWidth="1.3" opacity=".7">
         <path d="M29 234 247 343q13 7 26 0l218-109M39 262l142 71m150 3 142-71" strokeDasharray="6 7"/>
         <path d="M81 272v-34m353 37v-34M165 15v-9m-5 5h10M438 124v-9m-4 4.5h8M42 131v-9m-4 4.5h8"/>

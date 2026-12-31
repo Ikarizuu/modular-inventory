@@ -166,11 +166,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle OKLCH gradient for active primary controls */
-.bg-accent-gradient {
-  background-image: linear-gradient(in oklch to bottom, var(--accent), var(--accent-strong));
-}
-
 /* Scrollable edge fade mask for horizontal strips and wide tables */
 .masked-scroll-x {
   overflow-x: auto;

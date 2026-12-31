@@ -31,11 +31,11 @@ Use the shared tokens in `src/app/globals.css` for every palette.
 - Reserve `--warn` and `--warn-soft` for warnings, and `--danger` and `--danger-soft` for losses, errors and destructive actions.
 - Use `--rail`, `--rail-ink`, `--rail-highlight` and `--rail-mark` together for setup navigation and its illustration.
 
-### Color, border, gradient, and depth rules
+### Color, border, and depth rules
 
 - **Alpha borders over solid grays.** Use transparent `--border` and `--border-strong` tokens so dividers adapt naturally over white, mist, tinted, and dark surfaces without muddy seams.
 - **Dark mode depth through elevation.** Never rely on black drop shadows in dark mode. Step background lightness up from `--canvas` to `--surface` to `--surface-raised` and pair each step with a crisp low-alpha white border (`oklch(1 0 0 / 0.10)`). Keep dark mode free of pure `#000000` and neon accents.
-- **OKLCH gradients.** When using a tonal gradient (primary button sheen, sync progress bar, chart area fill, or subtle header fade), interpolate in `oklch` (`linear-gradient(in oklch, ...)`) so midpoints stay clean instead of turning gray. Keep gradients subtle and functional, never loud decorative washes.
+- **Solid fills.** Use solid colors for controls, surfaces, and illustrations. Reserve gradients for functional cues such as indicating scrollable overflow.
 - **Multiply blending.** On light surfaces, apply `mix-blend-mode: multiply` to white-background product/receipt thumbnails, subtle tinted stamps, and overlays so white edges disappear cleanly into `--surface` or `--mist`. Disable `multiply` in dark mode (use normal alpha or `screen`).
 - **Color is never the only signal.** Pair every semantic color with a plain label or icon (`Low stock`, `Overdue`, `Loss`, `Synced`).
 
@@ -156,7 +156,7 @@ Use a `4px` spacing grid (`4, 8, 12, 16, 24, 32, 48px`).
 
 - Every screen works at `375px` mobile width with zero horizontal page overflow and uses `dvh` plus safe-area insets on sticky bars.
 - All interactive controls on mobile meet the `44px x 44px` tap target floor.
-- Colors, alpha borders, and gradients use OKLCH tokens; dark mode uses surface lightness elevation instead of drop shadows.
+- Colors and alpha borders use OKLCH tokens. Use solid fills and distinguish dark surfaces by lightness.
 - Nested rounded elements follow concentric radius math (`inner = max(0, outer - padding)`).
 - Scrollable chip bars and overflowing tables apply masked edge fades.
 - Light-mode white-background thumbnails/overlays use `mix-blend-mode: multiply` (disabled in dark mode).
