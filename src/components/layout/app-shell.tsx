@@ -21,6 +21,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { signOut } from "@/app/(auth)/login/actions";
+import { Appearance } from "./appearance";
 import { isAvailable } from "@/modules/registry";
 import type { UserRole } from "@/types/database";
 import type { ModuleFlags } from "@/types/modules";
@@ -253,6 +254,7 @@ export function AppShell({
           <div className="mb-2 px-2">
             <p className="truncate text-[13px] font-medium text-ink">{userName}</p>
           </div>
+          <Appearance />
           <button
             type="button"
             onClick={handleSignOut}
@@ -271,11 +273,12 @@ export function AppShell({
         <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-border bg-surface px-4 py-2.5 lg:hidden">
           <div className="min-w-0">
             <p className="truncate text-[15px] font-semibold text-ink">{businessName}</p>
-            <p className="text-[12px] font-medium text-ink-muted">
+            <p className="truncate text-[12px] font-medium text-ink-muted">
               {userName} ({isOwner ? "Owner" : "Staff"})
             </p>
           </div>
           <div className="ml-auto mr-2 flex shrink-0">
+            <Appearance compact />
             {mobileActions.map(({ href, label, icon: Icon }) => (
               <Link key={href} href={href} aria-label={label} aria-current={isActive(href) ? "page" : undefined}
                 className="grid size-11 place-items-center rounded-[6px] text-ink-muted hover:bg-mist aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent">

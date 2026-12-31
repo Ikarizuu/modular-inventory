@@ -14,22 +14,22 @@ This tool runs in sunlit counters, dim backrooms, busy kitchens, cheap Android p
 
 Define all color tokens in `oklch()` inside CSS custom properties for perceptually uniform contrast and smooth tinting. Do not introduce ad-hoc hex colors in components.
 
-| Token | Light mode (OKLCH) | Dark mode (OKLCH) | Role |
-|---|---|---|---|
-| `--canvas` | `oklch(0.976 0.004 155)` | `oklch(0.165 0.008 165)` | Page background behind active panels. |
-| `--surface` | `oklch(1 0 0)` | `oklch(0.21 0.01 165)` | Base panels, forms, tables, sheets, and cards. |
-| `--surface-raised` | `oklch(1 0 0)` | `oklch(0.25 0.012 165)` | Modals, popovers, drawers, and active rows. |
-| `--mist` | `oklch(0.953 0.006 160)` | `oklch(0.28 0.012 165)` | Zebra rows, selected items, and secondary pills. |
-| `--border` | `oklch(0.24 0.015 165 / 0.12)` | `oklch(1 0 0 / 0.10)` | Alpha hairline `1px` borders and table rules. |
-| `--border-strong` | `oklch(0.24 0.015 165 / 0.22)` | `oklch(1 0 0 / 0.18)` | Focused inputs, active dividers, and sticky edges. |
-| `--ink` | `oklch(0.24 0.015 165)` | `oklch(0.95 0.005 160)` | Primary text, headings, and high-emphasis controls. |
-| `--ink-muted` | `oklch(0.47 0.016 165)` | `oklch(0.72 0.012 160)` | Secondary text, column headers, and timestamps (`>= 4.5:1`). |
-| `--accent` | `oklch(0.46 0.095 163)` | `oklch(0.68 0.11 163)` | Primary buttons, active nav, positive profit, and stock-in. |
-| `--accent-soft` | `oklch(0.46 0.095 163 / 0.12)` | `oklch(0.68 0.11 163 / 0.16)` | Active nav tint and positive status badges. |
-| `--warn` | `oklch(0.56 0.13 65)` | `oklch(0.76 0.12 70)` | Low stock, expiring soon, missing cost, and sync conflicts. |
-| `--warn-soft` | `oklch(0.56 0.13 65 / 0.12)` | `oklch(0.76 0.12 70 / 0.16)` | Background tint for warning banners and badges. |
-| `--danger` | `oklch(0.51 0.16 28)` | `oklch(0.70 0.15 28)` | Waste loss, overdue bills, negative profit, and delete actions. |
-| `--danger-soft` | `oklch(0.51 0.16 28 / 0.11)` | `oklch(0.70 0.15 28 / 0.16)` | Background tint for error alerts and overdue badges. |
+Use **Appearance** to choose a palette and Light, Dark, or System mode. The default is Cherry with System mode. The browser stores the preference locally under `stockledger.appearance`. The script in `src/lib/appearance.ts` applies it before paint.
+
+| Palette | Light | Dark |
+|---|---|---|
+| Cherry | Cotton surfaces, cherry controls and gold highlights | Noir surfaces, maroon setup panel and gold controls |
+| Coast | Cool whites and ocean blue | Navy and sky blue |
+| Iris | Lilac and violet | Deep violet and lavender |
+| Lagoon | Aqua and teal | Deep teal and turquoise |
+
+Use the shared tokens in `src/app/globals.css` for every palette.
+
+- Use `--canvas` behind panels, `--surface` for forms and tables, `--surface-raised` for popovers and `--mist` for secondary fills.
+- Use `--ink` and `--ink-muted` for text. Maintain a contrast ratio of at least 4.5 to 1 for body text and small labels.
+- Pair `--accent` backgrounds with `--accent-ink` text. Use `--accent-strong` for hover and `--accent-soft` for selected rows.
+- Reserve `--warn` and `--warn-soft` for warnings, and `--danger` and `--danger-soft` for losses, errors and destructive actions.
+- Use `--rail`, `--rail-ink`, `--rail-highlight` and `--rail-mark` together for setup navigation and its illustration.
 
 ### Color, border, gradient, and depth rules
 

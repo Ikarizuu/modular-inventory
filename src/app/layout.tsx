@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
+import { appearanceScript } from "@/lib/appearance";
 import "./globals.css";
 
 const ibmPlexSans = IBM_Plex_Sans({
@@ -28,10 +29,6 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f8f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#121a18" },
-  ],
 };
 
 export default function RootLayout({
@@ -40,7 +37,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={ibmPlexSans.variable}>
+    <html lang="en" className={ibmPlexSans.variable} data-palette="cherry" data-mode="system" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
+      </head>
       <body className="min-h-dvh bg-canvas text-ink font-sans antialiased">
         {children}
       </body>

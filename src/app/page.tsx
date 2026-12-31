@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Appearance } from "@/components/layout/appearance";
 import { Boxes, ShieldCheck, SlidersHorizontal } from "lucide-react";
 
 const foundationItems = [
@@ -32,7 +33,8 @@ export default function HomePage() {
               Modular inventory, sales, and profit tracking built on Next.js and Supabase.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <Appearance />
             <Link
               href="/login"
               className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-accent-gradient px-5 text-[14px] font-medium text-accent-ink transition-opacity duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:opacity-92"

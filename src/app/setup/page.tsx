@@ -49,29 +49,14 @@ export default async function SetupPage({ searchParams }: SetupPageProps) {
   }));
 
   return (
-    <main className="min-h-dvh bg-canvas px-4 py-8 sm:px-8 safe-top safe-bottom">
-      <div className="mx-auto max-w-2xl space-y-6">
-        <header className="space-y-1.5 border-b border-border pb-4">
-          <p className="text-[13px] font-medium text-ink-muted">
-            Owner account: {context.profile.full_name}
-          </p>
-          <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">
-            Set up your business
-          </h1>
-          <p className="text-[14px] text-ink-muted">
-            Configure your currency, locations, and active modules before inviting staff.
-          </p>
-        </header>
-
-        <SetupWizard
-          initialBusinessName={settings?.business_name ?? "My Business"}
-          initialCurrencyCode={settings?.currency_code ?? "PHP"}
-          initialTimezone={settings?.timezone ?? "Asia/Manila"}
-          initialTemplateKey={initialTemplateKey}
-          initialModules={initialModules}
-          initialLocations={initialLocations}
-        />
-      </div>
-    </main>
+    <SetupWizard
+      ownerName={context.profile.full_name}
+      initialBusinessName={settings?.business_name ?? "My Business"}
+      initialCurrencyCode={settings?.currency_code ?? "PHP"}
+      initialTimezone={settings?.timezone ?? "Asia/Manila"}
+      initialTemplateKey={initialTemplateKey}
+      initialModules={initialModules}
+      initialLocations={initialLocations}
+    />
   );
 }

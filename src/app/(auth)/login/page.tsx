@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
+import { Appearance } from "@/components/layout/appearance";
 import { defaultHomeForRole, getCurrentAccessContext } from "@/lib/auth/roles";
 import { isSupabaseServerConfigured } from "@/lib/supabase/server";
 
@@ -31,12 +32,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     <main className="flex min-h-dvh flex-col items-center justify-center bg-canvas px-4 py-8 safe-top safe-bottom">
       <div className="w-full max-w-[400px] space-y-6">
         <div className="space-y-1.5">
-          <Link
-            href="/"
-            className="inline-block text-[13px] font-medium text-ink-muted transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-ink"
-          >
-            StockLedger
-          </Link>
+          <div className="flex items-center justify-between text-ink-muted">
+            <Link href="/" className="font-semibold text-accent hover:underline">
+              StockLedger
+            </Link>
+            <Appearance />
+          </div>
           <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">
             Sign in
           </h1>
