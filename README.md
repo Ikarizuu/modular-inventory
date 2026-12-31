@@ -1,6 +1,6 @@
-# StockLedger
+# StockList
 
-StockLedger tracks inventory, sales and profit for one business across multiple locations. Run it with Next.js and Supabase. Start with stock counts and turn on recipes, expenses, checkout or Google Sheets when you need them.
+StockList tracks inventory, sales and profit for one business across multiple locations. Run it with Next.js and Supabase. Start with stock counts and turn on recipes, expenses, checkout or Google Sheets when you need them.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FIkarizuu%2Fmodular-inventory&env=SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY&envDescription=Enter%20the%20Supabase%20project%20URL%20and%20publishable%20key%20only.&envLink=https%3A%2F%2Fgithub.com%2FIkarizuu%2Fmodular-inventory%2Fblob%2Fmain%2Fdocs%2FSETUP_SUPABASE.md)
 

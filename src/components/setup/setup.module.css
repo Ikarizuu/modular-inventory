@@ -149,9 +149,9 @@
   flex: 0 1 min(38dvh, 25vw, 415px);
   min-height: 0;
   --box-line: color-mix(in oklch, var(--rail-highlight) 82%, var(--rail));
-  --box-top: color-mix(in oklch, var(--rail-highlight) 26%, var(--rail));
-  --box-side: color-mix(in oklch, var(--rail-highlight) 16%, var(--rail));
-  --box-shade: color-mix(in oklch, var(--rail-highlight) 6%, var(--rail));
+  --box-top: color-mix(in oklch, var(--rail-highlight) 26%, var(--rail-art));
+  --box-side: color-mix(in oklch, var(--rail-highlight) 16%, var(--rail-art));
+  --box-shade: color-mix(in oklch, var(--rail-highlight) 6%, var(--rail-art));
   --box-tape: color-mix(in oklch, var(--rail-highlight) 64%, var(--rail));
   --box-paper: var(--rail-ink);
 }

@@ -71,7 +71,7 @@ function SetupSteps({ step, goTo, busy }: {
           <path d="M1 14 17 22.5 33 14v6L17 28.5 1 20Z" opacity=".8" />
           <path d="m1 24 16 8.5L33 24v3L17 35.5 1 27Z" />
         </svg>
-        StockLedger
+        StockList
       </div>
       <nav aria-label="Setup steps">
         <ol className={styles.steps}>

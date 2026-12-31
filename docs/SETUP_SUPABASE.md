@@ -21,7 +21,7 @@ From a checkout of this repository with Node.js 24 and npm available, run the fo
 npm run db:setup
 ```
 
-Open `out/stockledger.sql`, copy its entire contents into the Supabase **SQL Editor** for the new project and run it as the database administrator. The command only generates the file. The SQL runs in one transaction and refuses to reinstall over an existing StockLedger workspace. It does not create accounts or sample inventory.
+Open `out/stocklist.sql`, copy its entire contents into the Supabase **SQL Editor** for the new project and run it as the database administrator. The command only generates the file. The SQL runs in one transaction and refuses to reinstall over an existing StockList workspace. It does not create accounts or sample inventory.
 
 ### SQL Editor without Node.js
 

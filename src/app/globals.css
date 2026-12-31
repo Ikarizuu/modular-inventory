@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* The hue also tints neutral surfaces. Keep warning and error colors stable. */
+/* Palette hues tint light surfaces. Dark surfaces share a neutral base. */
 [data-palette="coast"] {
   --hue: 257;
   --day: oklch(0.49 0.149 258);
@@ -35,6 +35,7 @@
 
 :root {
   color-scheme: light;
+  --charcoal: oklch(0.175 0 0);
   --canvas: oklch(0.975 0.006 var(--hue));
   --surface: oklch(0.996 0.002 var(--hue));
   --surface-raised: oklch(1 0 0);
@@ -52,6 +53,7 @@
   --danger: oklch(0.485 0.16 24);
   --danger-soft: oklch(0.51 0.16 24 / 0.09);
   --rail: oklch(0.93 0.032 var(--hue));
+  --rail-art: var(--rail);
   --rail-ink: var(--ink);
   --rail-highlight: var(--accent);
   --rail-mark: var(--accent-ink);
@@ -69,14 +71,15 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: oklch(0.188 0.014 var(--hue));
-  --surface: oklch(0.225 0.017 var(--hue));
-  --surface-raised: oklch(0.272 0.021 var(--hue));
-  --mist: oklch(0.31 0.026 var(--hue));
-  --border: oklch(1 0 0 / 0.12);
-  --border-strong: oklch(1 0 0 / 0.24);
-  --ink: oklch(0.954 0.009 var(--hue));
-  --ink-muted: oklch(0.766 0.025 var(--hue));
+  /* Zero chroma keeps the canvas black and the hue guides illustration mixes. */
+  --canvas: oklch(0.1 0 var(--hue));
+  --surface: var(--charcoal);
+  --surface-raised: oklch(0.222 0 0);
+  --mist: oklch(0.26 0 0);
+  --border: oklch(1 0 0 / 0.14);
+  --border-strong: oklch(1 0 0 / 0.27);
+  --ink: oklch(0.954 0 0);
+  --ink-muted: oklch(0.766 0 0);
   --accent: var(--night);
   --accent-strong: color-mix(in oklch, var(--night), white 21%);
   --accent-ink: oklch(0.196 0.032 var(--hue));
@@ -85,10 +88,11 @@
   --warn-soft: oklch(0.76 0.12 70 / 0.13);
   --danger: oklch(0.78 0.133 24);
   --danger-soft: oklch(0.7 0.15 28 / 0.13);
-  --rail: oklch(0.285 0.05 var(--hue));
+  --rail: var(--canvas);
+  --rail-art: color-mix(in oklch, var(--day) 42%, var(--rail));
 }
 
-:root[data-palette="cherry"] {
+:root[data-palette="cherry"]:not([data-theme="dark"]) {
   --canvas: var(--cotton);
   --surface: color-mix(in oklch, var(--cotton) 57%, white);
   --surface-raised: oklch(0.993 0.005 85);
@@ -103,15 +107,12 @@
 }
 
 :root[data-palette="cherry"][data-theme="dark"] {
-  --canvas: oklch(0.172 0.006 18);
-  --surface: var(--noir);
-  --surface-raised: oklch(0.263 0.009 24);
-  --mist: oklch(0.305 0.014 22);
   --ink: var(--cotton);
   --ink-muted: oklch(0.762 0.022 65);
   --accent-strong: var(--cotton);
   --accent-ink: var(--maroon);
-  --rail: var(--maroon);
+  --accent-soft: color-mix(in oklch, var(--maroon) 48%, transparent);
+  --rail-art: color-mix(in oklch, var(--cherry) 68%, var(--rail));
 }
 
 @theme inline {

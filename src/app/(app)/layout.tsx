@@ -22,7 +22,7 @@ export default async function AppLayout({
 
   return (
     <AppShell
-      businessName={settings?.business_name ?? "StockLedger"}
+      businessName={settings?.business_name ?? "StockList"}
       userName={context.profile.full_name}
       role={context.role}
       modules={modules}

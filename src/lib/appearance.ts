@@ -1,6 +1,6 @@
 export const palettes = ["cherry", "coast", "iris", "lagoon"] as const;
 export const modes = ["light", "dark", "system"] as const;
-export const storageKey = "stockledger.appearance";
+export const storageKey = "stocklist.appearance";
 
 // Run before the first paint so a saved theme never flashes the default colors.
 // The values interpolated into this script are application constants only.
@@ -12,7 +12,7 @@ export const appearanceScript = `(() => {
       ? (dark.matches ? "dark" : "light") : root.dataset.mode;
   };
   try {
-    const choice = JSON.parse(localStorage.getItem("${storageKey}"));
+    const choice = JSON.parse(localStorage.getItem("${storageKey}") ?? localStorage.getItem("stockledger.appearance"));
     if (${JSON.stringify(palettes)}.includes(choice?.palette)) root.dataset.palette = choice.palette;
     if (${JSON.stringify(modes)}.includes(choice?.mode)) root.dataset.mode = choice.mode;
   } catch {}

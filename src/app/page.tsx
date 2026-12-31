@@ -27,7 +27,7 @@ export default function HomePage() {
         <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2 max-w-[65ch]">
             <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">
-              StockLedger
+              StockList
             </h1>
             <p className="text-[14px] text-ink-muted">
               Modular inventory, sales, and profit tracking built on Next.js and Supabase.

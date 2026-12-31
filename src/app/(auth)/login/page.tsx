@@ -34,7 +34,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-ink-muted">
             <Link href="/" className="font-semibold text-accent hover:underline">
-              StockLedger
+              StockList
             </Link>
             <Appearance />
           </div>

@@ -14,14 +14,16 @@ This tool runs in sunlit counters, dim backrooms, busy kitchens, cheap Android p
 
 Define all color tokens in `oklch()` inside CSS custom properties for perceptually uniform contrast and smooth tinting. Do not introduce ad-hoc hex colors in components.
 
-Use **Appearance** to choose a palette and Light, Dark, or System mode. The default is Cherry with System mode. The browser stores the preference locally under `stockledger.appearance`. The script in `src/lib/appearance.ts` applies it before paint.
+Use **Appearance** to choose a palette and Light, Dark, or System mode. The default is Cherry with System mode. The browser stores the preference locally under `stocklist.appearance`. The script in `src/lib/appearance.ts` applies it before paint.
+
+All dark palettes share a near-black canvas and neutral charcoal panels. Reserve palette colors for controls, selections and illustrations.
 
 | Palette | Light | Dark |
 |---|---|---|
-| Cherry | Cotton surfaces, cherry controls and gold highlights | Noir surfaces, maroon setup panel and gold controls |
-| Coast | Cool whites and ocean blue | Navy and sky blue |
-| Iris | Lilac and violet | Deep violet and lavender |
-| Lagoon | Aqua and teal | Deep teal and turquoise |
+| Cherry | Cotton surfaces, cherry controls and gold highlights | Maroon selections and gold controls |
+| Coast | Cool whites and ocean blue | Sky blue |
+| Iris | Lilac and violet | Lavender |
+| Lagoon | Aqua and teal | Turquoise |
 
 Use the shared tokens in `src/app/globals.css` for every palette.
 

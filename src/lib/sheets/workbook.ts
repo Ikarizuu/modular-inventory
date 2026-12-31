@@ -100,7 +100,10 @@ function writeGrid(requests: Request[], key: keyof Tabs, sheetId: number, grid: 
 
 export function workbook(id: string, token: string, version: string) {
   const url = "https://sheets.googleapis.com/v4/spreadsheets/" + fileId.parse(id);
-  const marker = "StockLedger " + version;
+  const marker = "StockList " + version;
+  // Existing workbooks keep the protection description from before the rename.
+  const matchesMarker = ({ description }: { description?: string }) =>
+    description === marker || description === "StockLedger " + version;
   async function read(tabs?: Tabs) {
     const formulas = new Set<string>();
     const book = await google<{ sheets: Tab[] }>(url +
@@ -113,7 +116,7 @@ export function workbook(id: string, token: string, version: string) {
     }
     for (const key of keys) {
       const target = sheets.find(({ properties }) => properties.sheetId === tabs[key]);
-      const protection = target?.protectedRanges?.find((rule) => rule.description === marker);
+      const protection = target?.protectedRanges?.find(matchesMarker);
       if (!protection?.requestingUserCanEdit) throw new SheetError("Restore the managed " + titles[key] + " tab and its protection before continuing.");
     }
     type Result = { sheets: { data?: { rowData?: { values?: GoogleCell[] }[] }[] }[] };
@@ -145,7 +148,7 @@ export function workbook(id: string, token: string, version: string) {
       const sheetId = tabs[key];
       const old = existing && previous.sheets.find(({ properties }) => properties.sheetId === sheetId);
       writeGrid(requests, key, sheetId, grids[key], old, previous.grid);
-      const protection = old?.protectedRanges?.find((rule) => rule.description === marker);
+      const protection = old?.protectedRanges?.find(matchesMarker);
       const protectedRange = {
         range: { sheetId }, description: marker, warningOnly: false, editors: { users: [account.user.emailAddress] },
         unprotectedRanges: key === "items" ? [{ sheetId, startRowIndex: 1, startColumnIndex: 1 }] : [],

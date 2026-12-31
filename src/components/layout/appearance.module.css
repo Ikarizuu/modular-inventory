@@ -114,9 +114,8 @@
 .swatch i { flex: 1; background: var(--day); }
 .swatch i:first-child { background: oklch(0.91 0.035 var(--hue)); }
 .swatch i:nth-child(2) { background: var(--night); }
-.swatch i:last-child { background: oklch(0.255 0.04 var(--hue)); }
+.swatch i:last-child { background: var(--charcoal); }
 .swatch[data-palette="cherry"] i:first-child { background: var(--cotton); }
-.swatch[data-palette="cherry"] i:last-child { background: var(--noir); }
 
 @media (max-width: 720px) {
   .trigger span { display: none; }

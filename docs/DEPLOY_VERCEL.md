@@ -1,4 +1,4 @@
-# Deploy StockLedger to Vercel
+# Deploy StockList to Vercel
 
 The project uses the Singapore function region (`sin1`) to keep server requests close to the Singapore database. For a different database location, set `regions` in `vercel.json` to the closest [Vercel region](https://vercel.com/docs/regions).
 

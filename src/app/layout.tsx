@@ -12,16 +12,16 @@ const ibmPlexSans = IBM_Plex_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "StockLedger",
-    template: "%s | StockLedger",
+    default: "StockList",
+    template: "%s | StockList",
   },
   description: "Modular inventory, sales, and profit tracking for businesses.",
   manifest: "/manifest.json",
-  applicationName: "StockLedger",
+  applicationName: "StockList",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "StockLedger",
+    title: "StockList",
   },
 };
 

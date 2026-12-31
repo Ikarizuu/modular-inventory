@@ -1,6 +1,6 @@
 {
-  "name": "StockLedger — Modular Inventory",
-  "short_name": "StockLedger",
+  "name": "StockList — Modular Inventory",
+  "short_name": "StockList",
   "description": "Modular inventory, sales, and profit tracking for businesses.",
   "start_url": "/",
   "scope": "/",
