@@ -7,7 +7,7 @@
 ## 1. Goals & Distribution Strategy
 
 - **One open-source codebase on GitHub** — neutral, business-agnostic branding and generic sample seed data (not hardcoded to any single business type like a coffee cart).
-- **One free hosted instance** deployed for real-world use (multi-branch food business & coffee cart), while other businesses/developers can deploy their own free copy from GitHub.
+- **One hosted instance per business** with a separate database. Choose a hosting plan that permits the intended use.
 - **Easy for non-technical users** — clean, zero-jargon UI, mobile-first layout, and an **installable PWA** (*"Add to Home Screen"* full-screen experience on phones and tablets).
 - **One-click onboarding for GitHub users** — `"Deploy to Vercel"` button, step-by-step README (Supabase + optional Google OAuth/Sheets setup), and neutral starter templates.
 
@@ -17,7 +17,7 @@
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Frontend & API | **Next.js** (App Router, TypeScript) | Hosted free on **Vercel** (Hobby plan). |
+| Frontend & API | **Next.js** (App Router, TypeScript) | See [Vercel deployment](docs/DEPLOY_VERCEL.md) for plan and environment requirements. |
 | Database & Auth | **Supabase** (Postgres + Auth + RLS) | Free tier (500 MB DB, Row-Level Security, Google OAuth + email/password). |
 | Mobile Experience | **PWA** (Responsive Web App) | Installable to home screen; offline queue planned as a later enhancement. |
 | Scheduled Sync | **Vercel Cron** (1x daily) + manual trigger | Matches Vercel free-tier cron limit. |
@@ -206,7 +206,7 @@ Core tables (protected with Row-Level Security):
 5. **Phase 5 — Optional POS Module & Open-Source Polish**
    - **5.1 — Lightweight POS checkout.** Apply `20261230234354_pos_checkout.sql` and enable Lightweight POS in Settings. Owners and assigned staff can take orders at `/pos`. See [POS setup and checkout](docs/SETUP_POS.md) for sizes, add-ons, payment tags and cash change. Each order posts once to the same sales, inventory and cost records used by the end-of-day log. Exclude POS orders from manual closes.
    - **5.2 — POS dashboard insights.** Owners can compare POS orders and average order value, inspect hourly volume in the business timezone and see how customers paid. The [latest orders feed](docs/SETUP_POS.md#dashboard-insights) checks today’s orders every 20 seconds while visible, using the selected location even on historical reports. No additional migration is required after 5.1.
-   - **5.3 — Open-source release.** Add one-click deployment to Vercel, a comprehensive README and neutral seed data templates.
+   - **5.3 — Release preparation.** The [README](README.md) links to [Supabase and first-owner setup](docs/SETUP_SUPABASE.md), [Vercel deployment](docs/DEPLOY_VERCEL.md) and [three sample catalogs](README.md#try-a-sample-catalog). Use `npm run db:setup` for a fresh installation. The license decision and public release remain separate.
 
 ---
 

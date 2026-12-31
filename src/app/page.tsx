@@ -63,11 +63,8 @@ export default function HomePage() {
           ))}
         </section>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-[13px] font-medium text-ink-muted">
-          <span>Phase 1, Component 1: config, PWA manifest, and OKLCH design tokens</span>
-          <span className="tabular rounded-full bg-accent-soft px-3 py-1 text-[12px] font-medium text-accent">
-            Ready
-          </span>
+        <footer className="border-t border-border pt-4 text-[13px] font-medium text-ink-muted">
+          New owners can finish setup after signing in. Staff can request access from their business owner.
         </footer>
       </div>
     </main>

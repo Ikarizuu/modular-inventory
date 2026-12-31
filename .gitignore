@@ -18,9 +18,9 @@ pnpm-debug.log*
 
 # env
 .env
-.env.local
-.env*.local
+.env.*
 !.env.example
+/.vercel/
 
 # os / editor
 .DS_Store

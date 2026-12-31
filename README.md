@@ -1,0 +1,89 @@
+# StockLedger
+
+StockLedger tracks inventory, sales and profit for one business across multiple locations. Run it with Next.js and Supabase. Start with stock counts and turn on recipes, expenses, checkout or Google Sheets when you need them.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FIkarizuu%2Fmodular-inventory&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY&envDescription=Enter%20the%20Supabase%20project%20URL%20and%20publishable%20key%20only.&envLink=https%3A%2F%2Fgithub.com%2FIkarizuu%2Fmodular-inventory%2Fblob%2Fmain%2Fdocs%2FSETUP_SUPABASE.md)
+
+**Set up Supabase first.** The button starts a Vercel deployment from this repository. It needs the project URL and public key. The database, first owner and optional integrations are separate setup steps.
+
+## Start here
+
+1. **Prepare a fresh database.** Follow the [Supabase setup guide](docs/SETUP_SUPABASE.md) to disable public signups, apply the schema and provision the first owner. Use a separate Supabase project for each business.
+2. **Choose where to run the app.** Follow [Deploy to Vercel](docs/DEPLOY_VERCEL.md) or [run locally](#run-locally). For a business deployment, check [Vercel’s terms](https://vercel.com/legal/terms) before choosing a plan.
+3. **Sign in at `/login`** using the owner’s email and password. At `/setup`, choose the business name, currency, timezone, at least one location and a template. Review the modules and select **Finish setup**.
+4. **Enter inventory.** Create an item and record **Stock in** at a location, or [load a demo catalog](#try-a-sample-catalog) in a disposable workspace. Check the balance in Inventory and the movement in the audit log.
+5. **Add staff** under **Settings → Staff accounts** once you have configured the server key. Give each person a separate account and assign their locations.
+
+## Run locally
+
+Use Git, Node.js 24 and npm. If you already downloaded the project for database setup, start with `npm ci` in the repository root.
+
+```sh
+git clone https://github.com/Ikarizuu/modular-inventory.git
+cd modular-inventory
+npm ci
+```
+
+Copy [`.env.example`](.env.example) to `.env.local`. On PowerShell use `Copy-Item .env.example .env.local`. On macOS or Linux use `cp .env.example .env.local`. Preserve any existing local settings.
+
+| Variable | When to set it | Value |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Before building or starting | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Before building or starting | Publishable key or legacy anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Staff creation and Sheets | Server-only secret key or legacy service role key |
+| `NEXT_PUBLIC_APP_URL` | Sheets | App origin, such as `http://localhost:3000` |
+| `GOOGLE_*` | Sheets | See [Google Sheets setup](docs/SETUP_GOOGLE_SHEETS.md) for all six settings |
+| `CRON_SECRET` | Daily Sheets updates | Separate random server secret |
+
+Keep private keys out of Git and all `NEXT_PUBLIC_*` variables. Restart the development server after changing settings.
+
+```sh
+npm run dev
+```
+
+Open [localhost:3000/login](http://localhost:3000/login). The app uses the Supabase project configured in `.env.local`, so local edits can affect real inventory. Use a development project for testing.
+
+## Try a sample catalog
+
+The wizard selects module defaults and leaves the catalog empty. To try a workflow, finish setup in a **disposable project**, leave Sheets disconnected, then run **one** of these SQL files in the Supabase SQL Editor.
+
+| Template | File | What to try |
+| --- | --- | --- |
+| Custom | [General inventory](supabase/seed/seed_neutral_sample.sql) | Find 30 label sheets and three rolls of packing tape. Check the low-stock warning for tape. |
+| Simple retail | [Stationery](supabase/seed/template_simple_retail.sql) | Filter by SKU, inspect the Shelf field and sell a notebook. |
+| Food and beverage | [Juice and cups](supabase/seed/template_food_beverage.sql) | Keep recipes, unit conversions and expiration dates on. Sell one apple juice cup to use 250 mL of juice and one cup. |
+
+The scripts choose the first active branch, falling back to another active location. The result lists the location and opening balances. They skip workspaces that already have items. They create no users, credentials or sales and leave business settings untouched. Sample quantities are real ledger entries in that project. Use a separate empty project when going live.
+
+## Daily work
+
+| Task | Where to go |
+| --- | --- |
+| Receive stock, count, transfer or log waste | Inventory and its movement screens |
+| Configure recipes, prep batches and selling prices | Recipes and Inventory → Cost and margin |
+| Record individual orders and calculate cash change | [Point of sale](docs/SETUP_POS.md) |
+| Record other sales once per location and day | Sales log. Exclude orders already entered in POS. |
+| Track bills, trends and missing costs | Expenses and the owner dashboard |
+| Review item edits and export inventory reports | [Settings → Google Sheets](docs/SETUP_GOOGLE_SHEETS.md) |
+| Change modules, locations, categories and custom fields | Settings |
+
+Owners manage the workspace and see financial history. Staff record operations at assigned locations and see operational audit entries. When POS is enabled, staff also see register prices and the current order. Costs, profit, the dashboard and sync credentials remain restricted.
+
+## Development and verification
+
+The app uses Next.js App Router, React, TypeScript, Tailwind CSS and PostgreSQL with Supabase Auth and row-level security. The application lives in [src](src), schema changes in [supabase/migrations](supabase/migrations) and checks in [tests](tests). See the [project plan](PROJECT_PLAN.md) and [design rules](docs/DESIGN_RULES.md).
+
+```sh
+npm run lint
+npm run typecheck
+npm run test:pos
+npm run test:sheets
+npm run build
+npm start
+```
+
+The build needs the public Supabase variables and network access for IBM Plex Sans. The two test commands exercise calculations and validation offline. For database checks, follow [the fresh database test instructions](docs/SETUP_SUPABASE.md#verify-the-installation).
+
+## License
+
+No open-source license has been selected for this repository. See [GitHub’s licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) before redistributing it.

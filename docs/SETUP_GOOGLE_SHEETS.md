@@ -21,7 +21,7 @@ Set these variables in `.env.local` or your deployment settings. Keep real value
 | Variable | Value |
 | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | The exact origin used to open the app |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase service role key for this project |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase secret key or legacy service role key for this project |
 | `GOOGLE_CLIENT_ID` | Web application OAuth client ID |
 | `GOOGLE_CLIENT_SECRET` | Server-only OAuth secret |
 | `GOOGLE_REDIRECT_URI` | Registered app origin plus `/api/sync/google/callback` |

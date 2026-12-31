@@ -7,6 +7,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
+    "db:setup": "node scripts/prepare-database.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:sheets": "tsc -p tests/tsconfig.json && node --test out/tests/sheets-review.test.js",
