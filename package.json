@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:sheets": "tsc -p tests/tsconfig.json && node --test out/tests/sheets-review.test.js",
+    "test:photos": "tsc -p tests/tsconfig.json && node --test out/tests/photos.test.js",
     "test:pos": "tsc -p tests/tsconfig.json && node --test out/tests/pos.test.js"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "next": "^15.3.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "sharp": "0.35.6",
     "tailwind-merge": "^3.3.1",
     "zod": "^3.25.0"
   },

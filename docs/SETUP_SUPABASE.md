@@ -68,6 +68,14 @@ Sign in with the owner’s email and password at `/login`. The first login opens
 
 Use **Settings → Staff accounts** to provision individual accounts and assign locations. To try demo inventory first, see [sample catalogs](../README.md#try-a-sample-catalog).
 
+## Item photos
+
+Fresh installs include a private `item-photos` bucket. On an existing installation with the previous migrations applied, run [the item photo migration](../supabase/migrations/20261231152725_item_photos.sql) once in the Supabase SQL Editor. Leave the bucket private. The app uses the signed-in account and does not need a new environment variable.
+
+Owners can add or replace one photo in **Inventory → Add item** or **Edit**. Choose or drop a JPEG, PNG or WebP up to 8 MB. The browser resizes it to at most 480 pixels on its longest side and uploads only the optimized WebP (up to 96 KB). Inventory and POS use the same photo. Active staff can view photos. Signed links expire after an hour.
+
+To remove a photo, hold **Hold to remove photo**, release and save. Keyboard users can activate the button and confirm. Undo cancels the change before saving. If a photo fails to save, check the bucket migration and retry on the saved item.
+
 ## Verify the installation
 
 - In the app, sign in as the owner, create an item, receive a small quantity at one location and check the balance and audit log.

@@ -1,5 +1,7 @@
 # Deploy StockLedger to Vercel
 
+The project uses the Singapore function region (`sin1`) to keep server requests close to the Singapore database. For a different database location, set `regions` in `vercel.json` to the closest [Vercel region](https://vercel.com/docs/regions).
+
 Start with the [Supabase setup guide](SETUP_SUPABASE.md). Have the project URL, publishable key and a provisioned owner ready. The deploy button creates the web project. It does not run SQL, create users or connect Google Sheets.
 
 Check [Vercel’s terms](https://vercel.com/legal/terms) before selecting a plan. Hobby is intended for personal or non-commercial use. Choose a plan that permits your use if you run the app for a business.

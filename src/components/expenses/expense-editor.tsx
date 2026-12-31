@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { HoldButton } from "@/components/hold-button";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { X } from "lucide-react";
 import { saveExpense } from "@/app/(app)/expenses/actions";
 import { frequencies, nextBillDate, type ExpenseLocation } from "@/lib/expenses";
@@ -52,10 +53,9 @@ export function ExpenseEditor({ editor, locations, categories, today, currency, 
   const dueDate = next && source?.recurrence && due ? nextBillDate(due, source.recurrence) : due;
   const archived = locations.find((location) => location.id === source?.location_id && !location.is_active);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit(form?: HTMLFormElement) {
     if (pending) return;
-    const data = new FormData(event.currentTarget);
+    const data = new FormData(form);
     setError("");
     const fields = {
       amount: String(data.get("amount") ?? "").trim(),
@@ -103,7 +103,10 @@ export function ExpenseEditor({ editor, locations, categories, today, currency, 
           <X size={18} aria-hidden />
         </button>
       </header>
-      <form onSubmit={submit} noValidate={category === "new"}>
+      <form onSubmit={event => {
+        event.preventDefault();
+        if (editor.mode !== "void") submit(event.currentTarget);
+      }} noValidate={category === "new"}>
         <fieldset className="min-w-0 space-y-4" disabled={pending}>
           {editor.mode === "void" ? (
             <p>Remove the {formatCurrency(editor.source.amount, currency, 4)} expense for {categories.find((c) => c.id === category)?.name} on {formatShortDate(date)} from totals? This cannot be undone. The audit log keeps a copy.</p>
@@ -166,7 +169,7 @@ export function ExpenseEditor({ editor, locations, categories, today, currency, 
           <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
             <button type="button" onClick={onClose} className={button}>Cancel</button>
             {editor.mode === "void" ? (
-              <button className="min-h-11 rounded-[6px] bg-danger px-4 font-semibold text-surface">{pending ? "Voiding…" : "Void expense"}</button>
+              <HoldButton action="Void expense" disabled={pending} onConfirm={() => submit()} />
             ) : (
               <button type="submit" disabled={category === "new"} className={primary}>
                 {pending ? "Saving…" : editor.mode === "edit" ? "Save changes" : titles[editor.mode]}

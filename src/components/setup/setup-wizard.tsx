@@ -438,7 +438,7 @@ export function SetupWizard({
                 <ArrowLeft size={18} /> Back
               </button>
             )}
-            <button type="submit" className={styles.primary} disabled={busy} aria-live="polite">
+            <button type="submit" className={styles.primary + " progress-action"} aria-busy={pending === "save"} disabled={busy} aria-live="polite">
               {pending === "save" ? <><LoaderCircle size={18} className="animate-spin" />Saving setup…</> : (
                 <>{final ? "Finish setup" : editing ? "Back to review" : "Continue"}<ArrowRight size={19} /></>
               )}

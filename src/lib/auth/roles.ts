@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { getBusinessSettings } from "@/modules/guards";
 import { redirect } from "next/navigation";
 import { createClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
 import type { Profile, UserRole } from "@/types/database";
@@ -34,7 +36,8 @@ export function defaultHomeForRole(
   return "/inventory";
 }
 
-export async function getCurrentAccessContext(): Promise<AccessContext | null> {
+// Share the verified user and permissions only within this server render.
+export const getCurrentAccessContext = cache(async (): Promise<AccessContext | null> => {
   if (!isSupabaseServerConfigured()) {
     return null;
   }
@@ -49,17 +52,13 @@ export async function getCurrentAccessContext(): Promise<AccessContext | null> {
     return null;
   }
 
-  const [profileResult, settingsResult, locationsResult] = await Promise.all([
+  const [profileResult, settings, locationsResult] = await Promise.all([
     supabase
       .from("profiles")
       .select("user_id, email, full_name, role, is_active, created_by, created_at, updated_at")
       .eq("user_id", user.id)
       .maybeSingle<Profile>(),
-    supabase
-      .from("business_settings")
-      .select("setup_completed")
-      .eq("id", 1)
-      .maybeSingle<{ setup_completed: boolean }>(),
+    getBusinessSettings(),
     supabase
       .from("profile_locations")
       .select("location_id")
@@ -81,10 +80,10 @@ export async function getCurrentAccessContext(): Promise<AccessContext | null> {
     profile,
     role: profile.role,
     isOwner: profile.role === "owner",
-    setupCompleted: settingsResult.data?.setup_completed ?? false,
+    setupCompleted: settings?.setup_completed ?? false,
     locationIds,
   };
-}
+});
 
 export async function requireActiveUser(): Promise<AccessContext> {
   const context = await getCurrentAccessContext();

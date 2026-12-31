@@ -24,12 +24,20 @@ export function fromBaseUnit(
   return qtyBase / conversionFactor;
 }
 
+const formats = new Map<number, Intl.NumberFormat>();
+
+function quantityFormat(maxDecimals: number) {
+  let format = formats.get(maxDecimals);
+  if (!format) {
+    format = new Intl.NumberFormat("en-US", { maximumFractionDigits: maxDecimals });
+    formats.set(maxDecimals, format);
+  }
+  return format;
+}
+
 export function formatQty(value: number, unit: string, maxDecimals = 2): string {
   const safe = Number.isFinite(value) ? value : 0;
-  const formatted = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: maxDecimals,
-  }).format(Object.is(safe, -0) ? 0 : safe);
+  const formatted = quantityFormat(maxDecimals).format(Object.is(safe, -0) ? 0 : safe);
   return `${formatted} ${unit}`;
 }
 
@@ -39,10 +47,7 @@ export function formatSignedQtyDelta(
   maxDecimals = 2,
 ): string {
   const safe = Number.isFinite(deltaBase) ? deltaBase : 0;
-  const absFormatted = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: maxDecimals,
-  }).format(Math.abs(safe));
+  const absFormatted = quantityFormat(maxDecimals).format(Math.abs(safe));
   const sign = safe > 0 ? "+" : safe < 0 ? "-" : "";
   return `${sign}${absFormatted} ${unit}`;
 }

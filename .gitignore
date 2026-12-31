@@ -55,6 +55,7 @@ supabase/.temp
 /.agents/skills/supabase
 /.agents/skills/supabase-rls-review
 /.agents/skills/unslop
+/.agents/skills/vercel-optimize
 /.agents/skills/vercel-react-best-practices
 /.agents/skills/web-design-guidelines
 # skills:end

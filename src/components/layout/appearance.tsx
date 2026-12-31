@@ -22,6 +22,7 @@ export function Appearance({ compact = false }: { compact?: boolean }) {
     if (!menu || !box) return;
     if (!box.width) return menu.hidePopover();
     const above = box.top > window.innerHeight / 2;
+    menu.style.transformOrigin = (box.left < 332 ? "left " : "right ") + (above ? "bottom" : "top");
     menu.style.left = `clamp(12px, ${box.right}px - var(--panel-width), 100% - var(--panel-width) - 12px)`;
     menu.style.top = above ? "auto" : `${box.bottom + 6}px`;
     menu.style.bottom = above ? `${window.innerHeight - box.top + 6}px` : "auto";

@@ -1,10 +1,11 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { AccessContext } from "@/lib/auth/roles";
 import type { BusinessSettings } from "@/types/database";
 import type { ModuleFlags, ModuleKey } from "@/types/modules";
 
-export async function getBusinessSettings(): Promise<BusinessSettings | null> {
+export const getBusinessSettings = cache(async (): Promise<BusinessSettings | null> => {
   const supabase = await createClient();
   const { data } = await supabase
     .from("business_settings")
@@ -15,7 +16,7 @@ export async function getBusinessSettings(): Promise<BusinessSettings | null> {
     .maybeSingle<BusinessSettings>();
 
   return data ?? null;
-}
+});
 
 export function isModuleEnabled(
   modules: Partial<ModuleFlags> | null | undefined,

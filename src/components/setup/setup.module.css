@@ -458,9 +458,13 @@
   background: var(--surface);
   width: 18px;
   height: 18px;
-  transition: transform 160ms var(--ease-smooth);
+  transition: transform 180ms var(--ease-smooth), scale 140ms ease-out;
 }
 
+.module:active .switch::after { scale: 1.16 .84; }
+@media (prefers-reduced-motion: reduce) {
+  .module:active .switch::after { scale: none; }
+}
 .module[aria-checked="true"] .switch { background: var(--accent); }
 .module[aria-checked="true"] .switch::after { transform: translateX(18px); }
 

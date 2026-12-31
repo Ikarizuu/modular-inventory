@@ -59,7 +59,7 @@ export function AppShell({
     return (
       <main className="safe-top min-h-dvh bg-canvas text-ink">
         <header className="flex items-center justify-between gap-4 border-b border-border bg-surface px-4 py-1">
-          <Link href="/inventory" className="inline-flex min-h-11 shrink-0 items-center font-medium text-accent">
+          <Link prefetch={false} href="/inventory" className="inline-flex min-h-11 shrink-0 items-center font-medium text-accent">
             ← Exit POS
           </Link>
           <p className="truncate text-sm text-ink-muted">{businessName} · {userName}</p>
@@ -231,6 +231,7 @@ export function AppShell({
             const active = isActive(item.href);
             return (
               <Link
+                prefetch={false}
                 key={item.href}
                 href={item.href}
                 className={`flex min-h-[40px] items-center gap-2.5 rounded-[6px] px-3 text-[14px] font-medium transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -280,7 +281,7 @@ export function AppShell({
           <div className="ml-auto mr-2 flex shrink-0">
             <Appearance compact />
             {mobileActions.map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} aria-label={label} aria-current={isActive(href) ? "page" : undefined}
+              <Link prefetch={false} key={href} href={href} aria-label={label} aria-current={isActive(href) ? "page" : undefined}
                 className="grid size-11 place-items-center rounded-[6px] text-ink-muted hover:bg-mist aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent">
                 <Icon size={20} strokeWidth={1.75} aria-hidden />
               </Link>
@@ -313,6 +314,7 @@ export function AppShell({
                 ["/inventory/expiring", "/inventory/counts", "/inventory/costing"].includes(pathname)));
             return (
               <Link
+                prefetch={false}
                 key={item.href}
                 href={item.href}
                 className={`flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[12px] font-medium transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${

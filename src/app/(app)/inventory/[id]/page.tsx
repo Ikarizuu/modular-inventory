@@ -1,3 +1,4 @@
+import { itemPhotos } from "@/lib/inventory/photos";
 import { notFound } from "next/navigation";
 import { EditItemButton, ItemDetailHeader, StockInForm } from "@/components/inventory/inventory-workspace";
 import { requireActiveUser } from "@/lib/auth/roles";
@@ -10,11 +11,13 @@ import type { StockTransaction } from "@/types/database";
 
 export default async function InventoryItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [context, settings] = await Promise.all([requireActiveUser(), getBusinessSettings()]);
+  const supabase = await createClient();
+  const [context, settings, { data: item }, photos] = await Promise.all([
+    requireActiveUser(), getBusinessSettings(), supabase.from("items").select("*").eq("id", id).maybeSingle(),
+    itemPhotos(supabase, id),
+  ]);
   const expiration = !!settings?.modules.expiration;
   const conversions = !!settings?.modules.unit_conversions;
-  const supabase = await createClient();
-  const { data: item } = await supabase.from("items").select("*").eq("id", id).maybeSingle();
   if (!item) notFound();
   const purchaseUnit = conversions ? item.purchase_unit : null;
   const [stockResult, historyResult, categoriesResult, locationsResult, priceResult, editCategoriesResult, fieldsResult] = await Promise.all([
@@ -43,7 +46,7 @@ export default async function InventoryItemPage({ params }: { params: Promise<{ 
   });
   const total = visibleStocks.reduce((sum, row) => sum + Number(row.qty_base), 0);
   return <section className="space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-4"><ItemDetailHeader item={item} category={categoriesResult.data?.name ?? null} isOwner={context.isOwner} price={priceResult.data ?? null} currency={settings.currency_code} costing={settings.modules.cost_margin} />{context.isOwner && <EditItemButton conversions={conversions} item={item} categories={editCategoriesResult.data ?? []} fields={fieldsResult.data ?? []} />}</div>
+    <div className="flex flex-wrap items-start justify-between gap-4"><ItemDetailHeader item={{ ...item, photo: photos[id] }} category={categoriesResult.data?.name ?? null} isOwner={context.isOwner} price={priceResult.data ?? null} currency={settings.currency_code} costing={settings.modules.cost_margin} />{context.isOwner && <EditItemButton conversions={conversions} item={{ ...item, photo: photos[id] }} categories={editCategoriesResult.data ?? []} fields={fieldsResult.data ?? []} />}</div>
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-5">
         <section className="rounded-panel border border-border bg-surface p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Stock on hand</h2><p className="mt-1 text-sm text-ink-muted">{formatDualQty(total, item.base_unit, purchaseUnit, Number(item.conversion_factor))} across available locations</p></div><div className="text-right"><p className="text-xs text-ink-muted">Low stock alert</p><p className="tabular font-semibold">{formatDualQty(Number(item.low_stock_threshold), item.base_unit, purchaseUnit, Number(item.conversion_factor))}</p></div></div>

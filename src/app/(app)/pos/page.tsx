@@ -1,3 +1,4 @@
+import { itemPhotos } from "@/lib/inventory/photos";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Register } from "@/components/sales/register";
@@ -11,19 +12,24 @@ import { getBusinessSettings } from "@/modules/guards";
 export const metadata = { title: "Point of sale" };
 
 export default async function PosPage() {
-  const [user, settings] = await Promise.all([requireActiveUser(), getBusinessSettings()]);
-  if (!settings?.setup_completed || !settings.modules.pos) redirect("/inventory");
   const client = await createClient();
-  const [places, menu] = await Promise.all([
+  const [user, settings, photos, places, menu] = await Promise.all([
+    requireActiveUser(), getBusinessSettings(), itemPhotos(client),
     loadRows<StockLocation>((start, end) => client.from("locations").select("id, name")
       .eq("is_active", true).order("sort_order").order("name").order("id").range(start, end)),
     loadRows<MenuItem>((start, end) => client.from("pos_catalog")
       .select("id, name, sku, base_unit, category, selling_price")
       .order("name").order("id").range(start, end)),
   ]);
+  if (!settings?.setup_completed || !settings.modules.pos) redirect("/inventory");
   const locations = places?.filter((place) => user.isOwner || user.locationIds.includes(place.id));
   if (locations?.length && menu?.length) {
-    return <Register locations={locations} menu={menu} currency={settings.currency_code} />;
+    const menuPhotos: Record<string, string> = {};
+    for (const item of menu) {
+      const photo = photos[item.id];
+      if (photo) menuPhotos[item.id] = photo;
+    }
+    return <Register locations={locations} menu={menu} photos={menuPhotos} currency={settings.currency_code} />;
   }
   return (
     <section className="mx-auto max-w-xl space-y-3 p-6">

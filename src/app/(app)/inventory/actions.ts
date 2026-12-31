@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { writeAuditLog } from "@/lib/auth/audit";
 import { requireActiveUser, requireOwner } from "@/lib/auth/roles";
+import { validPhoto } from "@/lib/inventory/validate-photo";
+import { writePhoto } from "@/lib/inventory/photos";
 import { toBaseUnit } from "@/lib/inventory/units";
 import { createClient } from "@/lib/supabase/server";
 import { getBusinessSettings } from "@/modules/guards";
@@ -25,10 +27,14 @@ const itemSchema = z.object({
     .refine((value) => Number(value.toFixed(6)) === value, "Use up to six decimal places for cost.").optional(),
 });
 
-export async function saveItem(input: unknown) {
+export async function saveItem(input: unknown, photoData?: FormData) {
   const context = await requireOwner();
   const parsed = itemSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the item details." };
+  const photo = photoData?.get("photo");
+  if (photo != null && photo !== "remove" && (typeof photo === "string" || !(await validPhoto(photo)))) {
+    return { error: "Choose a valid WebP photo up to 480 pixels and 96 KB." };
+  }
   const values = parsed.data;
   const supabase = await createClient();
   const [before, definitions, settings] = await Promise.all([
@@ -93,9 +99,11 @@ export async function saveItem(input: unknown) {
     return { error: "Remove this item from its recipes before changing the item type or base unit." };
   }
   if (itemResult.error) return { error: itemResult.error.code === "23505" ? "That SKU is already in use." : itemResult.error.message };
+  const photoSaved = !photo || await writePhoto(supabase, itemResult.data.id, photo);
+  let costSaved = true;
   if (values.cost_per_base_unit !== undefined) {
     const { error } = await supabase.from("item_pricing").upsert({ item_id: itemResult.data.id, cost_per_base_unit: values.cost_per_base_unit });
-    if (error) return { error: "Item saved, but its cost could not be saved." };
+    costSaved = !error;
   }
   await writeAuditLog({
     actorId: context.userId,
@@ -104,7 +112,7 @@ export async function saveItem(input: unknown) {
     entityId: itemResult.data.id,
     summaryPublic: values.id ? `Updated ${values.name}` : `Created ${values.name}`,
     isOwnerOnly: true,
-    ownerDetails: { beforeState: before.data ? { ...before.data } : null, afterState: itemData },
+    ownerDetails: { beforeState: before.data ? { ...before.data } : null, afterState: { ...itemData, ...(photo && photoSaved ? { photo: photo === "remove" ? "removed" : "saved" } : {}) } },
   });
   revalidatePath("/inventory");
   revalidatePath("/inventory/transfers");
@@ -114,7 +122,11 @@ export async function saveItem(input: unknown) {
   revalidatePath(`/inventory/${itemResult.data.id}`);
   revalidatePath("/inventory/costing");
   revalidatePath("/recipes", "layout");
-  return { id: itemResult.data.id };
+  revalidatePath("/pos");
+  const failed = [!photoSaved && "photo", !costSaved && "cost"].filter(Boolean);
+  return { id: itemResult.data.id as string, error: failed.length
+    ? "Item saved. Could not save the " + failed.join(" and ") + ". Retry or close and edit later."
+    : undefined };
 }
 
 const stockInSchema = z.object({

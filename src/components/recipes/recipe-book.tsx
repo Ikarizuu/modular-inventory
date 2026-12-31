@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldButton } from "@/components/hold-button";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
@@ -122,7 +123,7 @@ function RecipeEditor({ items, outputs, recipe, close }: {
             <>
               <p className="w-full">Remove this recipe? Existing stock and past batches will stay in the ledger.</p>
               <button type="button" className={button} onClick={() => setConfirming(false)}>Keep recipe</button>
-              <button type="button" className={button + " text-danger"} onClick={() => submit(null)}>Confirm removal</button>
+              <HoldButton action="Remove recipe" disabled={pending} onConfirm={() => submit(null)} />
             </>
           ) : (
             <>
