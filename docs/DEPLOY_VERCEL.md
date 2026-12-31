@@ -6,11 +6,11 @@ Check [Vercel’s terms](https://vercel.com/legal/terms) before selecting a plan
 
 ## Deploy from GitHub
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FIkarizuu%2Fmodular-inventory&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY&envDescription=Enter%20the%20Supabase%20project%20URL%20and%20publishable%20key%20only.&envLink=https%3A%2F%2Fgithub.com%2FIkarizuu%2Fmodular-inventory%2Fblob%2Fmain%2Fdocs%2FSETUP_SUPABASE.md)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FIkarizuu%2Fmodular-inventory&env=SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY&envDescription=Enter%20the%20Supabase%20project%20URL%20and%20publishable%20key%20only.&envLink=https%3A%2F%2Fgithub.com%2FIkarizuu%2Fmodular-inventory%2Fblob%2Fmain%2Fdocs%2FSETUP_SUPABASE.md)
 
 1. Open the button and choose the Git account and Vercel project that should own the copy. Check the source repository and code before providing credentials.
 2. Use the repository root and the Next.js preset. Keep the default install, build and output settings. The project includes `package-lock.json` and uses `npm run build`.
-3. Enter **only the public settings** when prompted. Set `NEXT_PUBLIC_SUPABASE_URL` to the project URL and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the publishable key. Both are required during the build.
+3. Enter **only the two server settings** when prompted. Set `SUPABASE_URL` to the project URL and `SUPABASE_PUBLISHABLE_KEY` to the publishable key. Mark the key [Sensitive](https://vercel.com/docs/environment-variables/sensitive-environment-variables) in Project Settings. For private testing, use a protected preview deployment and verify access from a signed-out browser before sharing data.
 4. Deploy and open the production URL. Copy the HTTPS origin, such as `https://inventory.example.com`, without a path or trailing slash.
 5. In Supabase **Authentication → URL Configuration**, set the Site URL to that origin. For [Google sign-in](SETUP_SUPABASE.md#optional-google-sign-in), also allow the exact app callback, such as `https://inventory.example.com/callback`.
 6. Sign in at `/login` with the first owner. Finish the setup wizard, then verify that the dashboard and Inventory load.
@@ -34,6 +34,6 @@ The schedule in [vercel.json](../vercel.json) targets `/api/cron/sheets-sync` at
 
 - Open `/api/health` and look for `"ok": true`. This checks the web route only. Sign in and load inventory to test Auth and database access.
 - Test a staff session separately. Confirm the account sees its assigned location and cannot access owner settings.
-- If the build reports missing Supabase values, check the two public variables in the deployment environment and redeploy.
+- If the build reports missing Supabase values, check the two server variables in the deployment environment and redeploy.
 - If sign-in works locally but fails after deployment, compare the production project URL, API key, Site URL and allowlisted callbacks. Preview hosts have different origins.
 - Before upgrading an existing project, back up the database and apply only [pending migrations](SETUP_SUPABASE.md#existing-installations). Reverting the web deployment does not undo database changes.

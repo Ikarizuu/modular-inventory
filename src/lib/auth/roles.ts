@@ -16,7 +16,7 @@ export function safeRedirectPath(
   candidate: string | null | undefined,
   fallback: string,
 ): string {
-  if (!candidate) return fallback;
+  if (typeof candidate !== "string" || /[\\\s]/.test(candidate)) return fallback;
   // Allow only same-origin relative paths (blocks //evil.com and absolute URLs).
   if (!candidate.startsWith("/") || candidate.startsWith("//")) {
     return fallback;

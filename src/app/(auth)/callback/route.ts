@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
-import { defaultHomeForRole, safeRedirectPath } from "@/lib/auth/roles";
-import type { Profile } from "@/types/database";
+import { finishLogin } from "@/lib/auth/finish-login";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
@@ -24,40 +23,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=auth_failed`);
   }
 
-  const userId = sessionData.user.id;
-
-  const [profileResult, settingsResult] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("user_id, role, is_active")
-      .eq("user_id", userId)
-      .maybeSingle<Pick<Profile, "user_id" | "role" | "is_active">>(),
-    supabase
-      .from("business_settings")
-      .select("setup_completed")
-      .eq("id", 1)
-      .maybeSingle<{ setup_completed: boolean }>(),
-  ]);
-
-  const profile = profileResult.data;
-
-  // Closed signup: refuse accounts without a provisioned profile row.
-  if (!profile) {
-    await supabase.auth.signOut();
-    return NextResponse.redirect(`${origin}/login?error=not_authorized`);
-  }
-
-  if (!profile.is_active) {
-    await supabase.auth.signOut();
-    return NextResponse.redirect(`${origin}/login?error=deactivated`);
-  }
-
-  const setupCompleted = settingsResult.data?.setup_completed ?? false;
-  const fallback = defaultHomeForRole(profile.role, setupCompleted);
-  const destination =
-    profile.role === "owner" && !setupCompleted
-      ? "/setup"
-      : safeRedirectPath(next, fallback);
-
-  return NextResponse.redirect(`${origin}${destination}`);
+  const result = await finishLogin(supabase, sessionData.user.id, next);
+  const path = "error" in result ? "/login?error=" + result.error : result.destination;
+  return NextResponse.redirect(new URL(path, origin));
 }

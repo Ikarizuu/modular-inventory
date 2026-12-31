@@ -1,3 +1,4 @@
+import { sessionConfig, sessionCookieOptions } from "@/lib/supabase/config";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -25,10 +26,8 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // The scheduled job authenticates with its own bearer secret.
   if (pathname === "/api/cron/sheets-sync") return NextResponse.next();
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!supabaseUrl || !supabaseAnonKey) {
+  const config = sessionConfig();
+  if (!config) {
     if (isProtectedPath(pathname)) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("error", "not_configured");
@@ -43,7 +42,8 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+  const supabase = createServerClient(config.url, config.key, {
+    cookieOptions: sessionCookieOptions,
     cookies: {
       getAll() {
         return request.cookies.getAll();

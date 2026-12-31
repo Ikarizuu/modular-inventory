@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { countTodayOrders } from "@/app/(app)/dashboard/actions";
 import { businessDate } from "@/lib/utils/dates";
 
 // Sales are append-only. A count under the owner's RLS can detect new orders
@@ -14,8 +14,7 @@ export function OrderWatch({ count, today, timezone, location }: {
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
-    const client = createClient();
-    const controller = new AbortController();
+    let disposed = false;
     let checking = false;
 
     async function check() {
@@ -26,19 +25,16 @@ export function OrderWatch({ count, today, timezone, location }: {
       }
       checking = true;
       try {
-        const query = client.from("sales").select("id", { count: "exact", head: true })
-          .eq("source", "pos").eq("business_date", today);
-        if (location) query.eq("location_id", location);
-        const result = await query.abortSignal(controller.signal);
-        if (controller.signal.aborted) return;
-        if (result.error || result.count === null) {
+        const current = await countTodayOrders(location);
+        if (disposed) return;
+        if (current === null) {
           setOffline(true);
           return;
         }
         setOffline(false);
-        if (result.count !== count) router.refresh();
+        if (current !== count) router.refresh();
       } catch {
-        if (!controller.signal.aborted) setOffline(true);
+        if (!disposed) setOffline(true);
       } finally {
         checking = false;
       }
@@ -46,7 +42,7 @@ export function OrderWatch({ count, today, timezone, location }: {
     const timer = window.setInterval(check, 20000);
     document.addEventListener("visibilitychange", check);
     return () => {
-      controller.abort();
+      disposed = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
     };

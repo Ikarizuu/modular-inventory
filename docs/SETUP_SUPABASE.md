@@ -53,8 +53,8 @@ Find the project URL and [API keys](https://supabase.com/docs/guides/getting-sta
 
 | App variable | Supabase value | Where to use it |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Project URL, typically `https://PROJECT_REF.supabase.co` | Browser and server |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Publishable key (`sb_publishable_…`) | Browser and server |
+| `SUPABASE_URL` | Project URL, typically `https://PROJECT_REF.supabase.co` | Server only |
+| `SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_…`) | Server only |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret key (`sb_secret_…`) | Trusted server only, for creating staff and connecting or syncing Sheets |
 
 The variable names also accept the corresponding legacy `anon` and `service_role` keys. A secret key has elevated database access. Never put it in a public variable, deploy URL, screenshot or client component.
@@ -87,7 +87,7 @@ Google sign-in authenticates an existing account. It is independent of [Google S
 
 | Symptom | Check |
 | --- | --- |
-| The app reports missing Supabase configuration | Set both public variables for the running environment, then restart or redeploy. |
+| The app reports missing Supabase configuration | Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for the running environment, then restart or redeploy. |
 | Correct sign-in details but access denied | Match the Auth UID to `profiles.user_id` in this project and verify `is_active`. |
 | The wizard saved settings but no locations appear | Check **Settings → Locations** and add an active location. |
 | Staff creation fails | Check the server key belongs to the same project. Check Authentication for an existing account with that email. |

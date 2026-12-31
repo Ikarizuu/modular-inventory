@@ -1,0 +1,15 @@
+.env
+.env.*
+**/.env
+**/.env.*
+.agents/
+.next/
+.vercel/
+out/
+coverage/
+supabase/.temp/
+supabase/.branches/
+*.log
+*.pem
+*.key
+*.tsbuildinfo

@@ -3,18 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, LoaderCircle } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-
-function safeRedirectPath(
-  candidate: string | null | undefined,
-  fallback: string,
-): string {
-  if (!candidate) return fallback;
-  if (!candidate.startsWith("/") || candidate.startsWith("//")) {
-    return fallback;
-  }
-  return candidate;
-}
+import { googleSignIn, signIn } from "@/app/(auth)/login/actions";
 
 interface LoginFormProps {
   configured: boolean;
@@ -24,9 +13,10 @@ interface LoginFormProps {
 
 const ERROR_MESSAGES: Record<string, string> = {
   not_configured:
-    "Supabase environment variables are missing. Copy .env.example to .env.local and add your project URL and keys.",
+    "Sign-in is unavailable. Ask the administrator to check the Supabase project URL and publishable key.",
   missing_code:
     "Sign-in could not finish because no verification code was returned. Try signing in again.",
+  invalid_credentials: "Incorrect email or password. Check your details and try again.",
   auth_failed:
     "Sign-in failed. Check your email, password, or Google account and try again.",
   not_authorized:
@@ -66,60 +56,12 @@ export function LoginForm({
     setErrorMessage(null);
 
     try {
-      const supabase = createClient();
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: trimmedEmail,
-        password,
-      });
-
-      if (error || !data.user) {
-        setErrorMessage(
-          "Incorrect email or password. Check your details and try again.",
-        );
+      const result = await signIn(trimmedEmail, password, nextPath);
+      if ("error" in result) {
+        setErrorMessage(ERROR_MESSAGES[result.error] ?? "Sign-in failed.");
         return;
       }
-
-      const [profileResult, settingsResult] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("role, is_active")
-          .eq("user_id", data.user.id)
-          .maybeSingle<{ role: "owner" | "staff"; is_active: boolean }>(),
-        supabase
-          .from("business_settings")
-          .select("setup_completed")
-          .eq("id", 1)
-          .maybeSingle<{ setup_completed: boolean }>(),
-      ]);
-
-      const profile = profileResult.data;
-
-      if (!profile) {
-        await supabase.auth.signOut();
-        setErrorMessage(ERROR_MESSAGES.not_authorized ?? "Account not authorized.");
-        return;
-      }
-
-      if (!profile.is_active) {
-        await supabase.auth.signOut();
-        setErrorMessage(ERROR_MESSAGES.deactivated ?? "Account deactivated.");
-        return;
-      }
-
-      const setupCompleted = settingsResult.data?.setup_completed ?? false;
-      const fallback =
-        profile.role === "owner"
-          ? setupCompleted
-            ? "/dashboard"
-            : "/setup"
-          : "/inventory";
-
-      const destination =
-        profile.role === "owner" && !setupCompleted
-          ? "/setup"
-          : safeRedirectPath(nextPath, fallback);
-
-      router.replace(destination);
+      router.replace(result.destination);
       router.refresh();
     } catch {
       setErrorMessage(
@@ -137,23 +79,10 @@ export function LoginForm({
     setErrorMessage(null);
 
     try {
-      const supabase = createClient();
-      const callbackUrl = new URL("/callback", window.location.origin);
-      if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
-        callbackUrl.searchParams.set("next", nextPath);
-      }
-
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: callbackUrl.toString(),
-          queryParams: {
-            prompt: "select_account",
-          },
-        },
-      });
-
-      if (error) {
+      const url = await googleSignIn(nextPath);
+      if (url) {
+        window.location.assign(url);
+      } else {
         setErrorMessage(
           "Google sign-in could not start. Confirm Google OAuth is enabled in Supabase.",
         );

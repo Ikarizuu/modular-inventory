@@ -2,9 +2,9 @@
 
 StockLedger tracks inventory, sales and profit for one business across multiple locations. Run it with Next.js and Supabase. Start with stock counts and turn on recipes, expenses, checkout or Google Sheets when you need them.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FIkarizuu%2Fmodular-inventory&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY&envDescription=Enter%20the%20Supabase%20project%20URL%20and%20publishable%20key%20only.&envLink=https%3A%2F%2Fgithub.com%2FIkarizuu%2Fmodular-inventory%2Fblob%2Fmain%2Fdocs%2FSETUP_SUPABASE.md)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FIkarizuu%2Fmodular-inventory&env=SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY&envDescription=Enter%20the%20Supabase%20project%20URL%20and%20publishable%20key%20only.&envLink=https%3A%2F%2Fgithub.com%2FIkarizuu%2Fmodular-inventory%2Fblob%2Fmain%2Fdocs%2FSETUP_SUPABASE.md)
 
-**Set up Supabase first.** The button starts a Vercel deployment from this repository. It needs the project URL and public key. The database, first owner and optional integrations are separate setup steps.
+**Set up Supabase first.** The button starts a Vercel deployment from this repository. It needs the project URL and publishable key. The database, first owner and optional integrations are separate setup steps.
 
 ## Start here
 
@@ -28,14 +28,14 @@ Copy [`.env.example`](.env.example) to `.env.local`. On PowerShell use `Copy-Ite
 
 | Variable | When to set it | Value |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Before building or starting | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Before building or starting | Publishable key or legacy anon key |
+| `SUPABASE_URL` | Before building or starting | Supabase project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Before building or starting | Publishable key or legacy anon key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Staff creation and Sheets | Server-only secret key or legacy service role key |
 | `NEXT_PUBLIC_APP_URL` | Sheets | App origin, such as `http://localhost:3000` |
 | `GOOGLE_*` | Sheets | See [Google Sheets setup](docs/SETUP_GOOGLE_SHEETS.md) for all six settings |
 | `CRON_SECRET` | Daily Sheets updates | Separate random server secret |
 
-Keep private keys out of Git and all `NEXT_PUBLIC_*` variables. Restart the development server after changing settings.
+Keep all keys out of Git and `NEXT_PUBLIC_*` variables. If upgrading, replace `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` and rebuild. Restart the development server after changing settings.
 
 ```sh
 npm run dev
@@ -82,7 +82,7 @@ npm run build
 npm start
 ```
 
-The build needs the public Supabase variables and network access for IBM Plex Sans. The two test commands exercise calculations and validation offline. For database checks, follow [the fresh database test instructions](docs/SETUP_SUPABASE.md#verify-the-installation).
+The build needs network access for IBM Plex Sans. The two test commands exercise calculations and validation offline. For database checks, follow [the fresh database test instructions](docs/SETUP_SUPABASE.md#verify-the-installation).
 
 ## License
 

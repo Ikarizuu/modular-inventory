@@ -20,7 +20,7 @@ import {
   Trash2,
   TrendingUp,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { signOut } from "@/app/(auth)/login/actions";
 import { isAvailable } from "@/modules/registry";
 import type { UserRole } from "@/types/database";
 import type { ModuleFlags } from "@/types/modules";
@@ -203,8 +203,7 @@ export function AppShell({
     if (signingOut) return;
     setSigningOut(true);
     try {
-      const supabase = createClient();
-      await supabase.auth.signOut();
+      await signOut();
       router.replace("/login");
       router.refresh();
     } finally {
