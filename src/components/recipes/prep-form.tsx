@@ -21,7 +21,8 @@ export function PrepForm({ items, locations, recipes, stock, expiration, today }
   today: string;
 }) {
   const [outputId, setOutputId] = useState("");
-  const [location, setLocation] = useState(locations.length === 1 ? locations[0]!.id : "");
+  const [selectedLocation, setLocation] = useState("");
+  const location = locations.length === 1 ? locations[0]!.id : selectedLocation;
   const [count, setCount] = useState("1");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -86,7 +87,7 @@ export function PrepForm({ items, locations, recipes, stock, expiration, today }
         request.current = null;
         form.reset();
         setOutputId("");
-        setLocation(locations.length === 1 ? locations[0]!.id : "");
+        setLocation("");
         setCount("1");
         setMessage(`Recorded ${yieldLabel} of ${output.name}. Ingredient stock updated.`);
       } catch {
@@ -99,12 +100,14 @@ export function PrepForm({ items, locations, recipes, stock, expiration, today }
   return (
     <form onSubmit={submit} onChange={() => { setMessage(""); setError(""); }}>
       <fieldset disabled={pending} className="min-w-0 space-y-4">
-        <label className={label}>Location
-          <select className={input} required value={location} onChange={(event) => setLocation(event.target.value)}>
-            <option value="" disabled>Choose a location</option>
-            {locations.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
-          </select>
-        </label>
+        {locations.length > 1 && (
+          <label className={label}>Location
+            <select className={input} required value={location} onChange={(event) => setLocation(event.target.value)}>
+              <option value="" disabled>Choose a location</option>
+              {locations.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
+            </select>
+          </label>
+        )}
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
           <label className={label}>Prep recipe
             <select className={input} required value={outputId} onChange={(event) => setOutputId(event.target.value)}>

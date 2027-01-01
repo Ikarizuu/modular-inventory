@@ -25,7 +25,8 @@ export function MovementForm({ mode, items, locations, balances, conversions }: 
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [itemId, setItemId] = useState("");
-  const [from, setFrom] = useState(locations.length === 1 ? locations[0]!.id : "");
+  const [selectedFrom, setFrom] = useState("");
+  const from = locations.length === 1 ? locations[0]!.id : selectedFrom;
   const [to, setTo] = useState("");
   const [selectedBatch, setSelectedBatch] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -131,34 +132,36 @@ export function MovementForm({ mode, items, locations, balances, conversions }: 
             ))}
           </select>
         </label>
-        <div className={transfer ? "grid gap-4 sm:grid-cols-2" : ""}>
-          <label className={label}>
-            {transfer ? "From" : "Location"}
-            <select required value={from} className={control} onChange={(e) => {
-              setFrom(e.target.value);
-              if (e.target.value === to) setTo("");
-              setSelectedBatch("");
-            }}>
-              <option value="">Choose a location</option>
-              {locations.map((place) => (
-                <option key={place.id} value={place.id}>{place.name}</option>
-              ))}
-            </select>
-          </label>
-          {transfer && (
+        {locations.length > 1 && (
+          <div className={transfer ? "grid gap-4 sm:grid-cols-2" : ""}>
             <label className={label}>
-              To
-              <select required value={to} className={control} onChange={(e) => setTo(e.target.value)}>
-                <option value="">Choose a destination</option>
-                {locations.filter((place) => place.id !== from).map((place) => (
+              {transfer ? "From" : "Location"}
+              <select required value={from} className={control} onChange={(e) => {
+                setFrom(e.target.value);
+                if (e.target.value === to) setTo("");
+                setSelectedBatch("");
+              }}>
+                <option value="">Choose a location</option>
+                {locations.map((place) => (
                   <option key={place.id} value={place.id}>{place.name}</option>
                 ))}
               </select>
             </label>
-          )}
-        </div>
+            {transfer && (
+              <label className={label}>
+                To
+                <select required value={to} className={control} onChange={(e) => setTo(e.target.value)}>
+                  <option value="">Choose a destination</option>
+                  {locations.filter((place) => place.id !== from).map((place) => (
+                    <option key={place.id} value={place.id}>{place.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
         {item && from && !batches.length && (
-          <p role="status" className="text-warn">No stock here. Choose another location or item.</p>
+          <p role="status" className="text-warn">No stock here. {locations.length > 1 ? "Choose another location or item." : "Choose another item."}</p>
         )}
         {item && batches.length > 0 && (batches.length > 1 || batches[0]?.batch_code || batches[0]?.expires_at || selectedBatch) && (
           <label className={label}>

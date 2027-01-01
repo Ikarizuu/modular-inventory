@@ -22,7 +22,8 @@ export function Register({ locations, menu, currency, photos }: {
   menu: MenuItem[];
   currency: string;
 }) {
-  const [location, setLocation] = useState(locations.length === 1 ? locations[0]!.id : "");
+  const [selectedLocation, setLocation] = useState("");
+  const location = locations.length === 1 ? locations[0]!.id : selectedLocation;
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState("");
@@ -127,14 +128,20 @@ export function Register({ locations, menu, currency, photos }: {
         <div className="[@media(min-height:600px)]:sticky top-0 z-[1] space-y-3 bg-canvas pb-3 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h1 className="text-2xl font-semibold tracking-tight">Point of sale</h1>
-            <label className="relative min-w-0 max-w-full">
-              <MapPin size={17} className="pointer-events-none absolute left-3 top-3.5 text-accent" aria-hidden />
-              <select aria-label="Order location" className={field + " max-w-full pl-9 text-sm font-medium"} value={location}
-                disabled={locked || !!lines.length} onChange={event => setLocation(event.target.value)}>
-                <option value="" disabled>Choose location</option>
-                {locations.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-              </select>
-            </label>
+            {locations.length > 1 ? (
+              <label className="relative min-w-0 max-w-full">
+                <MapPin size={17} className="pointer-events-none absolute left-3 top-3.5 text-accent" aria-hidden />
+                <select aria-label="Order location" className={field + " max-w-full pl-9 text-sm font-medium"} value={location}
+                  disabled={locked || !!lines.length} onChange={event => setLocation(event.target.value)}>
+                  <option value="" disabled>Choose location</option>
+                  {locations.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+                </select>
+              </label>
+            ) : (
+              <p className="flex min-w-0 items-center gap-2 font-medium text-ink-muted">
+                <MapPin size={17} aria-hidden className="shrink-0" /><span className="truncate">{place?.name}</span>
+              </p>
+            )}
           </div>
           {!place && <p className="text-ink-muted">Choose a location to start an order.</p>}
           <label className="search-unroll relative block">

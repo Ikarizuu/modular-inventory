@@ -43,7 +43,7 @@ export function ExpenseLedger({ expenses, categories, locations, today, currency
   const overdue = expenses.filter((row) => expenseStatus(row, today) === "Overdue");
   const filtered = expenses.filter((row) =>
     (!month || row.expense_date.startsWith(month)) &&
-    (!location || (row.location_id ?? "shared") === location) &&
+    (locations.length <= 1 || !location || (row.location_id ?? "shared") === location) &&
     (!category || row.category_id === category) &&
     (!status || expenseStatus(row, today) === status)
   );
@@ -103,17 +103,19 @@ export function ExpenseLedger({ expenses, categories, locations, today, currency
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={locations.length > 1 ? "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" : "grid gap-3 sm:grid-cols-3"}>
         <label className={label}>Expense month
           <input type="month" className={control} value={month} onChange={(e) => { setMonth(e.target.value); setLimit(pageSize); }} />
         </label>
-        <label className={label}>Location
-          <select className={control} value={location} onChange={(e) => { setLocation(e.target.value); setLimit(pageSize); }}>
-            <option value="">All locations and shared</option>
-            <option value="shared">Shared / overall</option>
-            {Array.from(places, ([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </label>
+        {locations.length > 1 && (
+          <label className={label}>Location
+            <select className={control} value={location} onChange={(e) => { setLocation(e.target.value); setLimit(pageSize); }}>
+              <option value="">All locations and shared</option>
+              <option value="shared">Shared / overall</option>
+              {Array.from(places, ([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+        )}
         <label className={label}>Category
           <select className={control} value={category} onChange={(e) => { setCategory(e.target.value); setLimit(pageSize); }}>
             <option value="">All categories</option>

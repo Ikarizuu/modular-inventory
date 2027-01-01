@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ChevronRight, FileSpreadsheet, ListPlus, MapPin, SlidersHorizontal, Tags, Users } from "lucide-react";
+import { ChevronRight, FileSpreadsheet, Image as ImageIcon, ListPlus, MapPin, SlidersHorizontal, Tags, Users } from "lucide-react";
 import { requireOwner } from "@/lib/auth/roles";
 import { getBusinessSettings } from "@/modules/guards";
 
 export const metadata = { title: "Settings" };
 
 const sections = [
+  { path: "branding", icon: ImageIcon, name: "Business logo", detail: "Choose a preset or crop your own logo for the sidebar." },
   { path: "locations", icon: MapPin, name: "Locations", detail: "Manage branches, storage and mobile locations." },
   { path: "categories", icon: Tags, name: "Categories", detail: "Group items for easier browsing." },
   { path: "custom-fields", icon: ListPlus, name: "Custom fields", detail: "Choose which details to collect on each item." },

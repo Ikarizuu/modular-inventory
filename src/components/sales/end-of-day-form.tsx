@@ -26,7 +26,8 @@ const secondary = "min-h-11 rounded-[6px] border border-border-strong bg-surface
 const pageSize = 30;
 
 export function EndOfDayForm({ locations, items, initialTime, timezone, currency }: Props) {
-  const [location, setLocation] = useState(locations.length === 1 ? locations[0]!.id : "");
+  const [selectedLocation, setLocation] = useState("");
+  const location = locations.length === 1 ? locations[0]!.id : selectedLocation;
   const [closing, setClosing] = useState(initialTime);
   const [payment, setPayment] = useState<SalePaymentMethod | "">("");
   const [note, setNote] = useState("");
@@ -89,7 +90,7 @@ export function EndOfDayForm({ locations, items, initialTime, timezone, currency
     setReceipt("");
     setReview(null);
     setQuantities({});
-    setLocation(locations.length === 1 ? locations[0]!.id : "");
+    setLocation("");
     setClosing(closingTime(timezone));
     setPayment("");
     setNote("");
@@ -187,12 +188,14 @@ export function EndOfDayForm({ locations, items, initialTime, timezone, currency
               </div>
             ) : (
               <>
-                <label className={label}>Location
-                  <select required className={field} value={location} onChange={(e) => setLocation(e.target.value)}>
-                    <option value="" disabled>Choose a location</option>
-                    {locations.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-                  </select>
-                </label>
+                {locations.length > 1 && (
+                  <label className={label}>Location
+                    <select required className={field} value={location} onChange={(e) => setLocation(e.target.value)}>
+                      <option value="" disabled>Choose a location</option>
+                      {locations.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+                    </select>
+                  </label>
+                )}
                 <label className={label}>Closing time ({timezone})
                   <input type="datetime-local" required value={closing} className={field}
                     onChange={(e) => { setClosing(e.target.value); setError(""); }} />

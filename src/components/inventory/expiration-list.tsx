@@ -50,7 +50,7 @@ export function ExpirationList({ balances, items, locations, today }: Props) {
 
   const search = query.trim().toLowerCase();
   const matching = rows.filter(({ item, balance }) =>
-    (!location || balance.location_id === location) &&
+    (locations.length <= 1 || !location || balance.location_id === location) &&
     [item.name, item.sku, balance.batch_code].some((value) => value?.toLowerCase().includes(search))
   );
   const filters = [
@@ -65,19 +65,21 @@ export function ExpirationList({ balances, items, locations, today }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-[2fr_1.2fr_1fr]">
-        <label className={`${label} col-span-2 md:col-span-1`}>
+      <div className={locations.length > 1 ? "grid grid-cols-2 gap-3 md:grid-cols-[2fr_1.2fr_1fr]" : "grid gap-3 sm:grid-cols-[2fr_1fr]"}>
+        <label className={`${label} ${locations.length > 1 ? "col-span-2 md:col-span-1" : ""}`}>
           Search
           <input type="search" className={control} placeholder="Item, SKU or batch code"
             value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
-        <label className={label}>
-          Location
-          <select className={control} value={location} onChange={(e) => setLocation(e.target.value)}>
-            <option value="">All locations</option>
-            {locations.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
-          </select>
-        </label>
+        {locations.length > 1 && (
+          <label className={label}>
+            Location
+            <select className={control} value={location} onChange={(e) => setLocation(e.target.value)}>
+              <option value="">All locations</option>
+              {locations.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
+            </select>
+          </label>
+        )}
         <label className={label}>
           Warn me within
           <select className={control} value={windowDays} onChange={(e) => setWindowDays(Number(e.target.value))}>

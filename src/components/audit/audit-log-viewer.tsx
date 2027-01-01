@@ -66,7 +66,7 @@ export function AuditLogViewer({
 
   const filteredLogs = useMemo(() => {
     return logs.filter((log) => {
-      if (selectedLocation !== "all" && log.location_id !== selectedLocation) {
+      if (locations.length > 1 && selectedLocation !== "all" && log.location_id !== selectedLocation) {
         return false;
       }
       if (isOwner && selectedActor !== "all" && log.actor_id !== selectedActor) {
@@ -77,7 +77,7 @@ export function AuditLogViewer({
       }
       return true;
     });
-  }, [logs, isOwner, selectedLocation, selectedActor, selectedSource]);
+  }, [logs, isOwner, locations.length, selectedLocation, selectedActor, selectedSource]);
 
   function handleExportCsv() {
     if (!isOwner) return;
@@ -128,83 +128,85 @@ export function AuditLogViewer({
   return (
     <div className="space-y-4">
       {/* Filter bar */}
-      <div className="flex flex-col gap-3 rounded-[12px] border border-border bg-surface p-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-        <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
-          {locations.length > 0 ? (
-            <div className="space-y-1">
-              <label htmlFor="audit-location" className="block text-[12px] font-medium text-ink-muted">
-                Location
-              </label>
-              <select
-                id="audit-location"
-                value={selectedLocation}
-                onChange={(event) => setSelectedLocation(event.target.value)}
-                className="min-h-[44px] w-full rounded-[6px] border border-border-strong bg-surface px-3 text-[13px] font-medium text-ink sm:w-auto"
-              >
-                <option value="all">All locations</option>
-                {locations.map((loc) => (
-                  <option key={loc.id} value={loc.id}>
-                    {loc.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : null}
-
-          {isOwner ? (
-            <>
+      {(isOwner || locations.length > 1) && (
+        <div className="flex flex-col gap-3 rounded-[12px] border border-border bg-surface p-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+          <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
+            {locations.length > 1 ? (
               <div className="space-y-1">
-                <label htmlFor="audit-actor" className="block text-[12px] font-medium text-ink-muted">
-                  Account
+                <label htmlFor="audit-location" className="block text-[12px] font-medium text-ink-muted">
+                  Location
                 </label>
                 <select
-                  id="audit-actor"
-                  value={selectedActor}
-                  onChange={(event) => setSelectedActor(event.target.value)}
+                  id="audit-location"
+                  value={selectedLocation}
+                  onChange={(event) => setSelectedLocation(event.target.value)}
                   className="min-h-[44px] w-full rounded-[6px] border border-border-strong bg-surface px-3 text-[13px] font-medium text-ink sm:w-auto"
                 >
-                  <option value="all">All accounts</option>
-                  {actors.map((actor) => (
-                    <option key={actor.id} value={actor.id}>
-                      {actor.name}
+                  <option value="all">All locations</option>
+                  {locations.map((loc) => (
+                    <option key={loc.id} value={loc.id}>
+                      {loc.name}
                     </option>
                   ))}
                 </select>
               </div>
+            ) : null}
 
-              <div className="space-y-1">
-                <label htmlFor="audit-source" className="block text-[12px] font-medium text-ink-muted">
-                  Source
-                </label>
-                <select
-                  id="audit-source"
-                  value={selectedSource}
-                  onChange={(event) => setSelectedSource(event.target.value)}
-                  className="min-h-[44px] w-full rounded-[6px] border border-border-strong bg-surface px-3 text-[13px] font-medium text-ink sm:w-auto"
-                >
-                  <option value="all">All sources</option>
-                  {Object.entries(SOURCE_LABELS).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </>
+            {isOwner ? (
+              <>
+                <div className="space-y-1">
+                  <label htmlFor="audit-actor" className="block text-[12px] font-medium text-ink-muted">
+                    Account
+                  </label>
+                  <select
+                    id="audit-actor"
+                    value={selectedActor}
+                    onChange={(event) => setSelectedActor(event.target.value)}
+                    className="min-h-[44px] w-full rounded-[6px] border border-border-strong bg-surface px-3 text-[13px] font-medium text-ink sm:w-auto"
+                  >
+                    <option value="all">All accounts</option>
+                    {actors.map((actor) => (
+                      <option key={actor.id} value={actor.id}>
+                        {actor.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label htmlFor="audit-source" className="block text-[12px] font-medium text-ink-muted">
+                    Source
+                  </label>
+                  <select
+                    id="audit-source"
+                    value={selectedSource}
+                    onChange={(event) => setSelectedSource(event.target.value)}
+                    className="min-h-[44px] w-full rounded-[6px] border border-border-strong bg-surface px-3 text-[13px] font-medium text-ink sm:w-auto"
+                  >
+                    <option value="all">All sources</option>
+                    {Object.entries(SOURCE_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          {isOwner && filteredLogs.length > 0 ? (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[6px] border border-border-strong bg-surface px-4 text-[13px] font-medium text-ink transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-mist"
+            >
+              <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>Export CSV</span>
+            </button>
           ) : null}
         </div>
-
-        {isOwner && filteredLogs.length > 0 ? (
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[6px] border border-border-strong bg-surface px-4 text-[13px] font-medium text-ink transition-colors duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-mist"
-          >
-            <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>Export CSV</span>
-          </button>
-        ) : null}
-      </div>
+      )}
 
       {/* Empty state */}
       {filteredLogs.length === 0 ? (

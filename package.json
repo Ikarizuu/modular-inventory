@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:sheets": "tsc -p tests/tsconfig.json && node --test out/tests/sheets-review.test.js",
+    "test:logo": "tsc -p tests/tsconfig.json && node --test out/tests/logo.test.js",
     "test:photos": "tsc -p tests/tsconfig.json && node --test out/tests/photos.test.js",
     "test:customization": "tsc -p tests/tsconfig.json && node --test out/tests/customization.test.js",
     "test:pos": "tsc -p tests/tsconfig.json && node --test out/tests/pos.test.js"

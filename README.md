@@ -57,6 +57,10 @@ The scripts choose the first active branch, falling back to another active locat
 
 ## Customize StockList
 
+Owners can open **Settings → Business logo** and choose initials, a symbol or a PNG, JPEG or WebP file up to 8 MB. Drag or use the arrow keys to position the image, then zoom and save. Only the cropped square is stored. To recover parts outside a saved crop, upload the original again. Existing installations need [the branding migration](supabase/migrations/20270101010000_business_branding.sql).
+
+When you have access to one active location, stock and sales forms use it automatically. Historical reports can still include archived locations.
+
 In setup or **Settings → Modules**, choose **Stock only**, **Simple retail**, **Food and beverage** or **Counter POS**. Adjust individual switches before saving. Presets leave Google Sheets as you configured it. Turning off a module keeps its saved data.
 
 On desktop, select **Edit sidebar** above Appearance. Drag links or use the arrows and choose **Save order**. The order is saved per account in this browser. **Restore default** and **Save order** return to the original layout. On smaller screens, use the menu at the top for links outside the bottom bar.
@@ -84,6 +88,7 @@ npm run lint
 npm run typecheck
 npm run test:pos
 npm run test:customization
+npm run test:logo
 npm run test:sheets
 npm run build
 npm start

@@ -25,6 +25,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { signOut } from "@/app/(auth)/login/actions";
+import { BusinessMark } from "./business-mark";
+import type { BusinessLogo } from "@/lib/business-logo";
 import { SidebarEditor } from "./sidebar-editor";
 import { orderedLinks, readOrder } from "@/lib/sidebar-order";
 import styles from "./sidebar.module.css";
@@ -36,6 +38,8 @@ import type { ModuleFlags } from "@/types/modules";
 interface AppShellProps {
   initiallyMinimized: boolean;
   businessName: string;
+  logo: BusinessLogo;
+  canTransfer: boolean;
   userId: string;
   userName: string;
   role: UserRole;
@@ -54,6 +58,8 @@ interface NavItem {
 export function AppShell({
   initiallyMinimized,
   businessName,
+  logo,
+  canTransfer,
   userId,
   userName,
   role,
@@ -93,7 +99,10 @@ export function AppShell({
           <Link prefetch={false} href="/inventory" className="inline-flex min-h-11 shrink-0 items-center font-medium text-accent">
             <ArrowLeft size={18} className="mr-2" aria-hidden /> Exit POS
           </Link>
-          <p className="truncate text-sm text-ink-muted">{businessName} <span className="mx-2 text-border-strong" aria-hidden>/</span> {userName}</p>
+          <div className="flex min-w-0 items-center gap-2">
+            <BusinessMark logo={logo} businessName={businessName} size={28} />
+            <p className="truncate text-sm text-ink-muted">{businessName} <span className="mx-2 text-border-strong" aria-hidden>/</span> {userName}</p>
+          </div>
         </header>
         {children}
       </main>
@@ -134,7 +143,7 @@ export function AppShell({
       label: "Transfers",
       shortLabel: "Move",
       icon: ArrowLeftRight,
-      show: modules.transfers,
+      show: modules.transfers && canTransfer,
     },
     {
       href: "/inventory/waste",
@@ -254,6 +263,13 @@ export function AppShell({
           onPointerLeave={() => setHovered(false)}
         >
           <div className="flex items-center gap-2 border-b border-border p-3">
+            <span className="grid size-11 shrink-0 place-items-center">
+              <BusinessMark logo={logo} businessName={businessName} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="line-clamp-2 text-[15px] font-semibold leading-tight text-ink [overflow-wrap:anywhere]" title={businessName}>{businessName}</p>
+              <p className="mt-0.5 text-[12px] font-medium text-ink-muted">{isOwner ? "Owner" : "Staff"} account</p>
+            </div>
             <button
               type="button"
               title={toggleLabel}
@@ -263,10 +279,6 @@ export function AppShell({
             >
               {minimized ? <PanelLeftOpen size={19} aria-hidden /> : <PanelLeftClose size={19} aria-hidden />}
             </button>
-            <div className="min-w-0">
-              <p className="truncate text-[15px] font-semibold text-ink" title={businessName}>{businessName}</p>
-              <p className="mt-0.5 text-[12px] font-medium text-ink-muted">{isOwner ? "Owner" : "Staff"} account</p>
-            </div>
           </div>
 
           <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto p-3">

@@ -37,7 +37,9 @@ export function InventoryWorkspace({ items, categories, locations, fields, isOwn
   const [status, setStatus] = useState("all");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<CatalogItem | null>(null);
-  const [location, setLocation] = useState("");
+  const [selectedLocation, setLocation] = useState("");
+  const location = locations.length > 1 ? selectedLocation : "";
+  const filters = Number(!!categories.length) + Number(!!locations.length) + Number(locations.length > 1);
   const rows = useMemo(() => {
     const places = locations.filter((place) => !location || place.id === location);
     return items.map((item) => {
@@ -95,8 +97,11 @@ export function InventoryWorkspace({ items, categories, locations, fields, isOwn
         {isOwner && <button type="button" className={`${buttonClass} min-h-11`} onClick={() => open()}><Plus size={16} /> Add item</button>}
       </div>
     </header>
-    <div className={categories.length ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]"}>
-      <label className={"search-unroll relative min-w-0" + (categories.length ? "" : " sm:col-span-2 lg:col-span-1")}>
+    <div className={"grid gap-3 " + [
+      "", "sm:grid-cols-[2fr_1fr]", "sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]",
+      "sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]",
+    ][filters]}>
+      <label className={"search-unroll relative min-w-0" + (filters === 2 ? " sm:col-span-2 lg:col-span-1" : "")}>
         <span className="sr-only">Search inventory</span>
         <Search size={16} className="absolute left-3 top-3.5 text-ink-muted" aria-hidden />
         <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setVisible(60); }}
@@ -113,13 +118,15 @@ export function InventoryWorkspace({ items, categories, locations, fields, isOwn
       )}
       {!!locations.length && (
         <>
-          <label className="min-w-0">
-            <span className="sr-only">Location</span>
-            <select value={location} onChange={(e) => { setLocation(e.target.value); setVisible(60); }} className={`${inputClass} mt-0 min-h-11`}>
-              {locations.length > 1 && <option value="">All locations</option>}
-              {locations.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
-            </select>
-          </label>
+          {locations.length > 1 && (
+            <label className="min-w-0">
+              <span className="sr-only">Location</span>
+              <select value={location} onChange={(e) => { setLocation(e.target.value); setVisible(60); }} className={`${inputClass} mt-0 min-h-11`}>
+                <option value="">All locations</option>
+                {locations.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
+              </select>
+            </label>
+          )}
           <label className="min-w-0">
             <span className="sr-only">Stock status</span>
             <select value={status} onChange={(e) => { setStatus(e.target.value); setVisible(60); }} className={`${inputClass} mt-0 min-h-11`}>
@@ -388,11 +395,13 @@ export function StockInForm({ item, locations, expiration, conversions }: {
       <h2 className="text-base font-semibold">Stock in</h2>
       {!locations.length ? <p className="text-ink-muted">No available locations.</p> : (
         <>
-          <label className={labelClass}>Location
-            <select name="location_id" required className={field}>
-              {locations.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
-            </select>
-          </label>
+          {locations.length > 1 ? (
+            <label className={labelClass}>Location
+              <select name="location_id" required className={field}>
+                {locations.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
+              </select>
+            </label>
+          ) : <input type="hidden" name="location_id" value={locations[0]!.id} />}
           <div className="grid grid-cols-2 gap-3">
             <label className={labelClass}>Quantity
               <input name="quantity" type="number" inputMode="decimal" min="0.0001" step="any" required className={field} />

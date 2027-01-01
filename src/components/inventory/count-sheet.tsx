@@ -47,7 +47,8 @@ type Draft = { text: string; expected: number; unit: string; name: string };
 
 export function CountSheet({ locations, items, balances }: Props) {
   const router = useRouter();
-  const [location, setLocation] = useState(locations.length === 1 ? locations[0]!.id : "");
+  const [selectedLocation, setLocation] = useState("");
+  const location = locations.length === 1 ? locations[0]!.id : selectedLocation;
   const [type, setType] = useState("opening");
   const [query, setQuery] = useState("");
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -143,21 +144,23 @@ export function CountSheet({ locations, items, balances }: Props) {
       )}
       {!review && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <label className={label}>Location
-              <select className={field} value={location} disabled={Object.keys(drafts).length > 0 || pending}
-                onChange={(e) => { edit(); setLocation(e.target.value); setQuery(""); }}>
-                <option value="">Choose a location</option>
-                {locations.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-              </select>
-            </label>
+          <div className={locations.length > 1 ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3" : "grid gap-3 sm:grid-cols-2"}>
+            {locations.length > 1 && (
+              <label className={label}>Location
+                <select className={field} value={location} disabled={Object.keys(drafts).length > 0 || pending}
+                  onChange={(e) => { edit(); setLocation(e.target.value); setQuery(""); }}>
+                  <option value="">Choose a location</option>
+                  {locations.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+                </select>
+              </label>
+            )}
             <label className={label}>Count type
               <select className={field} disabled={pending} value={type} onChange={(e) => { edit(); setType(e.target.value); }}>
                 <option value="opening">Opening</option>
                 <option value="closing">Closing</option>
               </select>
             </label>
-            <label className={`${label} sm:col-span-2 lg:col-span-1`}>Find stock
+            <label className={`${label} ${locations.length > 1 ? "sm:col-span-2 lg:col-span-1" : ""}`}>Find stock
               <input type="search" className={field} value={query} disabled={!place || pending}
                 placeholder="Item, SKU or batch code" onChange={(e) => setQuery(e.target.value)} />
             </label>

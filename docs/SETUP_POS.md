@@ -9,7 +9,7 @@
 
 ## Take an order
 
-Open **POS** and select a location. Tap a tile to add one base unit, or enter an exact SKU in the search field and press Enter. Both use the selected category. Use the quantity controls for whole units. Remove the lines before switching locations.
+Open **POS**. If you have multiple active locations, select one. Otherwise the register shows your location automatically. Tap a tile to add one base unit, or enter an exact SKU in the search field and press Enter. Both use the selected category. Use the quantity controls for whole units. Remove the lines before switching locations.
 
 - **Sizes** use separate priced items in the same category. For example, name two items `Tea / Small` and `Tea / Large` with spaces around the slash. Set each price and recipe separately. Tap either tile, then use **Edit** on the order line to switch sizes.
 - **Add-ons** are other priced items. Two drinks with a topping charge and deduct two toppings. To customize only one drink, customize it first and then tap the drink tile again to add a plain serving.

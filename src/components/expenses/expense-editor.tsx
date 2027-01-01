@@ -53,6 +53,8 @@ export function ExpenseEditor({ editor, locations, categories, today, currency, 
   const dueDate = next && source?.recurrence && due ? nextBillDate(due, source.recurrence) : due;
   const archived = locations.find((location) => location.id === source?.location_id && !location.is_active);
 
+  const eligible = locations.filter(loc => loc.is_active || (!next && loc.id === source?.location_id));
+
   function submit(form?: HTMLFormElement) {
     if (pending) return;
     const data = new FormData(form);
@@ -133,15 +135,26 @@ export function ExpenseEditor({ editor, locations, categories, today, currency, 
                   <input name="amount" type="number" inputMode="decimal" required min="0.0001" max="9999999999.9999"
                     step="0.0001" className={control + " tabular text-right"} defaultValue={source?.amount} placeholder="0.00" />
                 </label>
-                <label className={label}>Location
-                  <select required className={control} name="location" defaultValue={next && archived ? "" : source?.location_id ?? "shared"}>
-                    {next && archived && <option disabled value="">Choose a location</option>}
-                    <option value="shared">Shared / overall</option>
-                    {locations.filter((loc) => loc.is_active || (!next && loc.id === source?.location_id)).map((loc) => (
-                      <option key={loc.id} value={loc.id}>{loc.name}{!loc.is_active && " (archived)"}</option>
-                    ))}
-                  </select>
-                </label>
+                {eligible.length > 1 ? (
+                  <label className={label}>Location
+                    <select required className={control} name="location" defaultValue={next && archived ? "" : source?.location_id ?? "shared"}>
+                      {next && archived && <option disabled value="">Choose a location</option>}
+                      <option value="shared">Shared / overall</option>
+                      {eligible.map((loc) => (
+                        <option key={loc.id} value={loc.id}>{loc.name}{!loc.is_active && " (archived)"}</option>
+                      ))}
+                    </select>
+                  </label>
+                ) : eligible.length === 1 ? (
+                  <label className="flex min-h-11 items-center gap-2 self-end font-medium">
+                    <input type="checkbox" name="location" value={eligible[0]!.id}
+                      defaultChecked={source?.location_id === eligible[0]!.id}
+                      className="size-5 shrink-0 accent-accent" />
+                    <span>Charge to {eligible[0]!.name}{!eligible[0]!.is_active && " (archived)"}
+                      <span className="block font-normal text-ink-muted">Leave unchecked for a shared bill.</span>
+                    </span>
+                  </label>
+                ) : <p className="self-center text-ink-muted">Shared across the business</p>}
                 <label className={label}>Expense date
                   <input required name="date" className={control} type="date" defaultValue={expenseDate} />
                 </label>
